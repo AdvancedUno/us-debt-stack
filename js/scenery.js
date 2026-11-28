@@ -1,9 +1,10 @@
-// Stack It: scenery that moves with the climb but isn't data. Clouds with parallax,
-// a distant skyline on the horizon, stars, and Earth falling away below you in space.
+// Stack It: scenery that moves with the climb but isn't data. The sun, layered hills
+// and a distant skyline on the horizon, clouds with parallax, then stars, the Milky
+// Way and Earth falling away below you in space.
 
-import { SKYLINE, cloudMarkup } from './art.js';
+import { HILLS_FAR, HILLS_MID, SKYLINE, cloudMarkup } from './art.js';
 
-// [altitude m, x position (% of width), scale, depth, layer]
+// [altitude m, x position (% of width), scale, depth, layer, shape]
 // depth < 1 drifts slower (far away); depth > 1 drifts faster and sits in front of the stack.
 const CLOUDS = [
   [420, 8, 0.8, 0.7, 'back'], [700, 70, 1.1, 0.85, 'back'], [1_100, 30, 0.9, 1.25, 'front'],
@@ -13,40 +14,59 @@ const CLOUDS = [
   [13_000, 36, 1.0, 1.2, 'front', 2],
 ];
 
+// The horizon drops more slowly than the ground under you as you rise: far hills lag most.
+const LAND = [
+  { cls: 'land land--far', markup: HILLS_FAR + SKYLINE, depth: 0.35 },
+  { cls: 'land land--mid', markup: HILLS_MID, depth: 0.62 },
+];
+
 const EARTH_RADIUS_M = 6_371_000;
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
+};
+const el = (cls, html = '') => {
+  const node = document.createElement('div');
+  node.className = cls;
+  node.innerHTML = html;
+  return node;
 };
 
 export function createScenery(stage) {
   const back = stage.querySelector('.scenery--back');
   const front = stage.querySelector('.scenery--front');
 
-  const stars = document.createElement('div');
-  stars.className = 'stars';
-  stars.style.boxShadow = starField(220);
-  const earth = document.createElement('div');
-  earth.className = 'earth';
-  const skyline = document.createElement('div');
-  skyline.className = 'skyline-wrap';
-  skyline.innerHTML = SKYLINE;
-  back.append(stars, earth, skyline);
+  const milkyway = el('milkyway');
+  const stars = el('stars');
+  stars.style.boxShadow = starField(220, 7, 0);
+  const bright = el('stars stars--bright');
+  bright.style.boxShadow = starField(36, 91, 1);
+  const sun = el('sun', '<div class="sun__glow"></div><div class="sun__core"></div>');
+  const earth = el('earth');
+  back.append(milkyway, stars, bright, sun, earth);
 
   const clouds = CLOUDS.map(([h, x, scale, depth, layer, shape], i) => {
-    const el = document.createElement('div');
-    el.className = 'cloud-wrap';
-    el.innerHTML = cloudMarkup(shape ?? i % 2);
-    el.style.left = `${x}%`;
-    el.style.setProperty('--scale', scale);
-    (layer === 'front' ? front : back).append(el);
-    return { h, depth, el, shown: false };
+    const node = el('cloud-wrap', cloudMarkup(shape ?? i % 2));
+    node.style.left = `${x}%`;
+    node.style.setProperty('--scale', scale);
+    (layer === 'front' ? front : back).append(node);
+    return { h, depth, el: node, shown: false };
   });
 
-  return function update({ altitude, yAt, groundY, vh, vw, visibleY }) {
-    // Skyline sits on the horizon while the ground is in view
-    skyline.style.transform = `translate3d(0, ${groundY.toFixed(1)}px, 0)`;
-    skyline.style.visibility = groundY < vh + 200 ? 'visible' : 'hidden';
+  // Hills go after the back clouds, so low clouds sit behind them on the horizon
+  const land = LAND.map((l) => {
+    const node = el(l.cls, l.markup);
+    back.append(node);
+    return { ...l, el: node };
+  });
+
+  return function update({ altitude, yAt, groundY, eye, vh, vw, visibleY }) {
+    for (const l of land) {
+      const y = eye + (groundY - eye) * l.depth;
+      const shown = y < vh + 40;
+      l.el.style.visibility = shown ? 'visible' : 'hidden';
+      if (shown) l.el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    }
 
     for (const c of clouds) {
       const y = yAt(c.h, c.depth);
@@ -58,8 +78,15 @@ export function createScenery(stage) {
       }
     }
 
-    // Stars fade in between 25 and 120 km
-    stars.style.opacity = smooth(25_000, 120_000, altitude).toFixed(3);
+    // The sun: a warm, wide glow in the air; a small white disc with a hard glare in space.
+    // These only change over part of the climb, so write them only when they change.
+    setIfChanged(sun, '--space', smooth(15_000, 120_000, altitude).toFixed(2));
+
+    // Stars fade in between 25 and 120 km; the Milky Way a little later
+    const starAlpha = smooth(25_000, 120_000, altitude).toFixed(2);
+    setIfChanged(stars, 'opacity', starAlpha);
+    setIfChanged(bright, 'opacity', starAlpha);
+    setIfChanged(milkyway, 'opacity', (smooth(60_000, 400_000, altitude) * 0.9).toFixed(2));
 
     // Earth: its apparent size shrinks with distance. Angular radius = asin(R / (R + h)).
     const earthAlpha = smooth(20_000, 80_000, altitude);
@@ -75,9 +102,19 @@ export function createScenery(stage) {
   };
 }
 
+const lastValues = new WeakMap();
+/** Write a style property only when its value changes (saves a style recalc per frame). */
+function setIfChanged(node, prop, value) {
+  let seen = lastValues.get(node);
+  if (!seen) lastValues.set(node, (seen = {}));
+  if (seen[prop] === value) return;
+  seen[prop] = value;
+  node.style.setProperty(prop, value);
+}
+
 // Deterministic star positions so every visit sees the same sky.
-function starField(count) {
-  let seed = 7;
+function starField(count, seed0, size) {
+  let seed = seed0;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
@@ -87,8 +124,8 @@ function starField(count) {
     const x = (rand() * 100).toFixed(2);
     const y = (rand() * 100).toFixed(2);
     const a = (0.35 + rand() * 0.65).toFixed(2);
-    const size = rand() > 0.92 ? 1 : 0;
-    shadows.push(`${x}vw ${y}vh 0 ${size}px rgb(255 255 255 / ${a})`);
+    const s = size || (rand() > 0.92 ? 1 : 0);
+    shadows.push(`${x}vw ${y}vh 0 ${s}px rgb(255 255 255 / ${a})`);
   }
   return shadows.join(',');
 }

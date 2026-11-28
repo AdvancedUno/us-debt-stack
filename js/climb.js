@@ -27,7 +27,6 @@ export function createClimb({ stage, track, chapters }) {
   const root = document.documentElement;
   const ground = stage.querySelector('.ground');
   const stackEl = stage.querySelector('.stack');
-  const texture = stackEl.querySelector('.stack__texture');
   const upper = stackEl.querySelector('.stack__upper');
   const flag = stage.querySelector('.flag');
   const flagText = flag.querySelector('.flag__text');
@@ -72,6 +71,8 @@ export function createClimb({ stage, track, chapters }) {
     const sky = skyAt(altitude);
     if (sky.color !== lastSky) {
       root.style.setProperty('--sky', sky.color);
+      root.style.setProperty('--sky-top', sky.top);
+      root.style.setProperty('--sky-bottom', sky.bottom);
       root.dataset.sky = sky.dark ? 'dark' : 'light';
       lastSky = sky.color;
     }
@@ -95,15 +96,18 @@ export function createClimb({ stage, track, chapters }) {
       stackEl.style.height = `${(bottom - top).toFixed(1)}px`;
       // Lines are spaced at the local zoom around the eye line and phased so they
       // line up with whole units and move with the scroll.
+      // (Set on the stack itself so its 3D side face shares the same lines.)
       const altAtBottom = altitudeAt(p + (eye - bottom) / P, chapters);
-      setLines(texture, '', level, pxPerMeter, altAtBottom);
-      if (fine) setLines(texture, '-fine', fine, pxPerMeter, altAtBottom);
+      setLines(stackEl, '', level, pxPerMeter, altAtBottom);
+      if (fine) setLines(stackEl, '-fine', fine, pxPerMeter, altAtBottom);
       const finePx = fine ? fine.height * pxPerMeter : 0;
-      texture.style.setProperty('--fine-alpha', Math.min(0.5, Math.max(0, (finePx - 1.5) / 8)).toFixed(3));
+      stackEl.style.setProperty('--fine-alpha', Math.min(0.5, Math.max(0, (finePx - 1.5) / 8)).toFixed(3));
       // Currency straps wrap the middle of each strap; visible while straps are distinguishable.
       const strapPx = levels[1].height * pxPerMeter;
-      texture.style.setProperty('--band-alpha', Math.min(1, Math.max(0, (strapPx - 0.4) / 2)).toFixed(3));
-      if (texture.dataset.level !== level.name) texture.dataset.level = level.name;
+      stackEl.style.setProperty('--band-alpha', Math.min(1, Math.max(0, (strapPx - 0.4) / 2)).toFixed(3));
+      if (stackEl.dataset.level !== level.name) stackEl.dataset.level = level.name;
+      // The top face (the bill on top) only exists when the real top is on screen
+      stackEl.classList.toggle('has-top', topY > -OFFSCREEN);
 
       // Public vs. intragovernmental split (shown on hover)
       if (stack.publicTop != null) {

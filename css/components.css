@@ -66,66 +66,124 @@
 .ground {
   right: 0;
   height: 100vh;
-  background: linear-gradient(#73875a, #55673f 5px, #445233 30%, #2f3926);
+  background: linear-gradient(#6f9157, #5a7a44 8px, #4a6338 30%, #33432a);
   will-change: transform;
 }
 
+/* Engraved grass: short strokes along the top edge */
 .ground::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
-  height: 160px;
-  background: linear-gradient(to top, rgb(255 255 255 / 0.4), transparent);
+  top: -5px;
+  height: 9px;
+  background: repeating-linear-gradient(100deg, rgb(52 74 38 / 0.7) 0 1px, transparent 1px 4px);
+  -webkit-mask-image: linear-gradient(transparent, #000 40%);
+  mask-image: linear-gradient(transparent, #000 40%);
   pointer-events: none;
 }
 
 /* --- The stack -------------------------------------------------------------
    Height and position come from climb.js. The texture shows one bold line per
-   unit at the current level of detail and faint lines for the unit below it. */
+   unit at the current level of detail and faint lines for the unit below it.
+   It's drawn as a solid: front face, a darker side face, and the top bill
+   (only when the real top is on screen). The sun is up and to the right. */
 .stack {
+  --edge: var(--money-edge);
+  --edge-w: 1px;
+  --band: var(--strap-100);
+  --depth: clamp(8px, 1.2vw, 15px);
   left: calc(var(--stack-x) - var(--stack-w) / 2);
   width: var(--stack-w);
   cursor: help;
   will-change: transform;
-  filter: drop-shadow(6px 0 10px rgb(0 0 0 / 0.18));
+}
+
+.stack[data-denomination="1"] {
+  --band: var(--strap-1);
+}
+
+.stack[data-level="pallet"] {
+  --edge: #7a5a32;
+  --edge-w: 3px;
+}
+
+.stack[data-level="block"],
+.stack[data-level="tower"] {
+  --edge: var(--money-dark);
+  --edge-w: 2px;
 }
 
 .stack:focus-visible {
   outline-offset: 4px;
 }
 
+/* Lines shared by the front and side faces */
+.stack__texture,
+.stack::before {
+  background-image:
+    linear-gradient(90deg, transparent 41%, rgb(var(--band) / var(--band-alpha, 0)) 41% 59%, transparent 59%),
+    linear-gradient(to top, var(--edge) 0 var(--edge-w), var(--money-light) var(--edge-w) calc(var(--edge-w) + 1px), transparent calc(var(--edge-w) + 1px)),
+    linear-gradient(to top, rgb(47 82 34 / var(--fine-alpha, 0)) 0 1px, transparent 1px);
+  background-size: 100% 100%, 100% var(--unit, 8px), 100% var(--unit-fine, 8px);
+  background-position: 0 0, 0 calc(100% - var(--phase, 0px)), 0 calc(100% - var(--phase-fine, 0px));
+}
+
+/* Front face: lit from the right, so it brightens toward the sunny edge */
 .stack__texture {
-  --edge: var(--money-edge);
-  --edge-w: 1px;
-  --band: var(--strap-100);
   position: absolute;
   inset: 0;
   background-color: var(--money);
   background-image:
-    linear-gradient(90deg, rgb(255 255 255 / 0.18), transparent 14%, transparent 78%, rgb(0 0 0 / 0.22)),
+    linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 22%, transparent 70%, rgb(255 255 255 / 0.2)),
     linear-gradient(90deg, transparent 41%, rgb(var(--band) / var(--band-alpha, 0)) 41% 59%, transparent 59%),
     linear-gradient(to top, var(--edge) 0 var(--edge-w), var(--money-light) var(--edge-w) calc(var(--edge-w) + 1px), transparent calc(var(--edge-w) + 1px)),
     linear-gradient(to top, rgb(47 82 34 / var(--fine-alpha, 0)) 0 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% var(--unit, 8px), 100% var(--unit-fine, 8px);
   background-position: 0 0, 0 0, 0 calc(100% - var(--phase, 0px)), 0 calc(100% - var(--phase-fine, 0px));
   border-inline: 1px solid var(--money-dark);
+  /* Shadow cast away from the sun. A box-shadow, not a filter: the stack changes
+     height every frame and a filter would be redrawn each time. */
+  box-shadow: -10px 6px 16px rgb(0 0 0 / 0.2);
 }
 
-.stack[data-denomination="1"] .stack__texture {
-  --band: var(--strap-1);
+/* Side face: the bills' short ends, in sunlight, slanting back */
+.stack::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--depth);
+  background-color: #9ccb7c;
+  border-right: 1px solid var(--money-dark);
+  transform: skewY(-45deg);
+  transform-origin: 0 0;
 }
 
-.stack__texture[data-level="pallet"] {
-  --edge: #7a5a32;
-  --edge-w: 3px;
+/* Top face: the last bill, seen from slightly above */
+.stack__cap {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: var(--stack-w);
+  height: var(--depth);
+  display: none;
+  transform: skewX(-45deg);
+  transform-origin: 0 100%;
+  border: 1px solid var(--money-dark);
+  background:
+    radial-gradient(ellipse 22% 60% at 50% 50%, transparent 45%, rgb(47 82 34 / 0.45) 50%, transparent 56%),
+    linear-gradient(90deg, rgb(47 82 34 / 0.35) 0 1px, transparent 1px calc(100% - 1px), rgb(47 82 34 / 0.35) calc(100% - 1px)),
+    #cfe6bd;
+  background-size: 100% 100%, calc(100% - 6px) calc(100% - 4px), 100% 100%;
+  background-position: center, 3px 2px, 0 0;
+  background-repeat: no-repeat;
 }
 
-.stack__texture[data-level="block"],
-.stack__texture[data-level="tower"] {
-  --edge: var(--money-dark);
-  --edge-w: 2px;
+.stack.has-top .stack__cap {
+  display: block;
 }
 
 /* Intragovernmental holdings, on top of the stack, shown while hovering */

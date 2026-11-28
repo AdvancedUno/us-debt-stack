@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/art.css">
   <link rel="stylesheet" href="./css/explore.css">
+  <link rel="stylesheet" href="./css/banknote.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -69,6 +70,7 @@
     <div class="stack" tabindex="0" role="button" aria-label="The stack of bills. Press to see who holds the debt.">
       <div class="stack__texture"></div>
       <div class="stack__upper"></div>
+      <div class="stack__cap"></div>
     </div>
     <div class="flag" aria-hidden="true"><span class="flag__pole"></span><span class="flag__text"></span></div>
     <div class="scenery scenery--front" aria-hidden="true"></div>
@@ -125,7 +127,7 @@
 
     <section class="chapter" id="ground" data-chapter="ground" aria-labelledby="ch1-title">
       <div class="card">
-        <p class="chapter__num">Chapter 1</p>
+        <p class="chapter__num" data-n="1">Chapter 1</p>
         <h2 id="ch1-title">Ground level</h2>
         <p>One $100 bill is 0.11&nbsp;mm thick. The first centimeter of the stack is about 92 bills: roughly $9,200. Each mustard band is a $10,000 strap.</p>
       </div>
@@ -133,7 +135,7 @@
 
     <section class="chapter" id="human" data-chapter="human" aria-labelledby="ch2-title">
       <div class="card">
-        <p class="chapter__num">Chapter 2</p>
+        <p class="chapter__num" data-n="2">Chapter 2</p>
         <h2 id="ch2-title">Human scale</h2>
         <p>A person 1.75&nbsp;m tall: $1.6 million. A school bus: $2.9 million. A two-story house: about $7 million.</p>
       </div>
@@ -141,7 +143,7 @@
 
     <section class="chapter" id="city" data-chapter="city" aria-labelledby="ch3-title">
       <div class="card">
-        <p class="chapter__num">Chapter 3</p>
+        <p class="chapter__num" data-n="3">Chapter 3</p>
         <h2 id="ch3-title">City scale</h2>
         <p>The Gateway Arch, 192&nbsp;m: $176 million. The Burj Khalifa, 828&nbsp;m: $758 million. Still under a billion dollars.</p>
       </div>
@@ -149,7 +151,7 @@
 
     <section class="chapter" id="mountain" data-chapter="mountain" aria-labelledby="ch4-title">
       <div class="card">
-        <p class="chapter__num">Chapter 4</p>
+        <p class="chapter__num" data-n="4">Chapter 4</p>
         <h2 id="ch4-title">Mountain scale</h2>
         <p>Mount Everest, 8,849&nbsp;m: $8.1 billion. Airliners cruise at about 11&nbsp;km: $10 billion. That is 0.02% of the debt.</p>
       </div>
@@ -157,7 +159,7 @@
 
     <section class="chapter" id="space" data-chapter="space" aria-labelledby="ch5-title">
       <div class="card">
-        <p class="chapter__num">Chapter 5</p>
+        <p class="chapter__num" data-n="5">Chapter 5</p>
         <h2 id="ch5-title">Space</h2>
         <p>The edge of space, 100&nbsp;km: $92 billion. The International Space Station, about 400&nbsp;km: $366 billion, under 1% of the debt.</p>
       </div>
@@ -165,7 +167,7 @@
 
     <section class="chapter" id="orbit" data-chapter="orbit" aria-labelledby="ch6-title">
       <div class="card">
-        <p class="chapter__num">Chapter 6</p>
+        <p class="chapter__num" data-n="6">Chapter 6</p>
         <h2 id="ch6-title">Orbit</h2>
         <p>GPS satellites, 20,200&nbsp;km: $18.5 trillion. Geostationary orbit, 35,786&nbsp;km: $32.8 trillion. The stack ends at <span data-field="stack-height">&hellip;</span>.</p>
       </div>
@@ -173,7 +175,7 @@
 
     <section class="chapter" id="gap" data-chapter="gap" aria-labelledby="ch7-title">
       <div class="card">
-        <p class="chapter__num">Chapter 7</p>
+        <p class="chapter__num" data-n="7">Chapter 7</p>
         <h2 id="ch7-title">The gap</h2>
         <p>Above the top of the stack, the scroll switches to a constant scale. The Moon is still <span data-field="gap-distance">&hellip;</span> away.</p>
       </div>

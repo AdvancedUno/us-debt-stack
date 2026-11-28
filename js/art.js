@@ -149,6 +149,15 @@ export const cloudMarkup = (shape) => svg(shape === 2 ? 170 : 124, shape === 2 ?
 export const SKYLINE = svg(1200, 120, `
   <path class="skyline" d="M0 120 V92 H30 V78 H52 V96 H74 V60 H90 V50 H104 V64 H118 V88 H140 V70 H164 V100 H186 V74 H196 V40 H200 V30 H204 V40 H210 V76 H232 V96 H260 V66 H286 V84 H300 V56 H330 V92 H352 V80 H376 V100 H398 V62 H410 V46 H428 V64 H444 V90 H470 V72 H498 V96 H520 V84 H546 V58 H560 V38 H566 V58 H580 V90 H604 V70 H630 V98 H652 V76 H676 V88 H700 V52 H724 V80 H748 V94 H772 V68 H790 V48 H806 V68 H824 V96 H850 V74 H874 V90 H896 V60 H924 V86 H950 V100 H972 V72 H990 V44 H996 V32 H1002 V44 H1010 V80 H1036 V94 H1060 V66 H1084 V88 H1110 V78 H1136 V96 H1160 V70 H1184 V90 H1200 V120 Z"/>`);
 
+// Rolling hills for the horizon: far (hazy) and near. Each has a filled shape and an
+// engraved ridge line along its top. They stretch to the full width.
+const hills = (fill, ridge) => `<svg viewBox="0 0 1600 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path class="hill" d="${fill}"/><path class="hill__ridge" d="${ridge}"/></svg>`;
+const FAR_TOP = 'M0 140 C120 110 260 122 380 100 C520 76 640 118 800 96 C960 74 1080 112 1240 90 C1380 72 1500 104 1600 92';
+const MID_TOP = 'M0 170 C160 140 300 160 460 138 C620 116 760 168 940 150 C1120 132 1260 160 1420 140 C1500 130 1560 146 1600 150';
+export const HILLS_FAR = hills(`${FAR_TOP} V220 H0 Z`, FAR_TOP);
+export const HILLS_MID = hills(`${MID_TOP} V220 H0 Z`, MID_TOP);
+
 // A stylized $100 note for the intro. Deliberately not a copy of real currency:
 // no portrait, no seals, and "Stack It" lettering.
 export const BILL = svg(260, 112, `

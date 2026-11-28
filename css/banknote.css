@@ -1,0 +1,172 @@
+/* Stack It: the banknote design language. Everything that holds text is printed
+   "currency paper": a cream stock with a fine guilloché (braided-wave) band, a double
+   hairline frame in money-green ink, and chapter numbers in engraved seals. A faint
+   paper grain sits over the whole page. */
+
+:root {
+  /* Two sine waves crossing: the braided line found on banknote borders */
+  --guilloche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cg fill='none' stroke='%232f5222' stroke-width='.7' stroke-opacity='.55'%3E%3Cpath d='M0 5 Q6 0 12 5 T24 5'/%3E%3Cpath d='M0 5 Q6 10 12 5 T24 5'/%3E%3Cpath d='M0 5 Q6 2.5 12 5 T24 5' stroke-opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
+  --paper-stock: rgb(251 248 238 / 0.9);
+  --frame: rgb(47 82 34 / 0.28);
+}
+
+/* --- Printed panels ------------------------------------------------------------- */
+.card,
+.panel,
+.sheet {
+  background-color: var(--paper-stock);
+  box-shadow:
+    inset 0 0 0 5px var(--paper-stock),
+    inset 0 0 0 6px var(--frame),
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 14px 34px rgb(0 0 0 / 0.14);
+}
+
+.sheet {
+  background-color: #fbf8ee;
+  box-shadow:
+    inset 0 0 0 8px #fbf8ee,
+    inset 0 0 0 9px var(--frame),
+    0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+/* The braided band along the top edge */
+.card::before,
+.panel::before,
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  right: 16px;
+  height: 10px;
+  background: var(--guilloche) repeat-x center / 24px 10px;
+  pointer-events: none;
+}
+
+.sheet,
+.card--intro,
+.card--wide {
+  position: relative;
+}
+
+.sheet::before {
+  top: 16px;
+  left: 24px;
+  right: 24px;
+}
+
+.card {
+  padding-top: calc(var(--space-3) + 10px);
+}
+
+.card--intro {
+  padding-top: calc(var(--space-4) + 8px);
+}
+
+.altimeter {
+  padding-top: calc(var(--space-2) + 12px);
+}
+
+.dock .dock__summary {
+  padding-top: calc(var(--space-1) + 14px);
+}
+
+.narrator {
+  padding-top: calc(var(--space-1) + 10px);
+}
+
+.narrator::before {
+  top: 6px;
+}
+
+/* --- Engraved seals for chapter numbers ------------------------------------------ */
+.chapter__num[data-n] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chapter__num[data-n]::before {
+  content: attr(data-n);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--money-dark);
+  /* a sunburst ring around a plain center, like a printed seal */
+  background:
+    radial-gradient(circle, #fbf8ee 0 54%, transparent 55%),
+    repeating-conic-gradient(rgb(47 82 34 / 0.6) 0 3deg, transparent 3deg 7.5deg),
+    #fbf8ee;
+  box-shadow: 0 0 0 1.5px rgb(47 82 34 / 0.55), inset 0 0 0 3px #fbf8ee, inset 0 0 0 4px rgb(47 82 34 / 0.35);
+}
+
+/* --- Headline numerals ------------------------------------------------------------ */
+.debt-figure,
+.dock__amount,
+.compare__figure {
+  color: #1d3a14;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* --- Labels on the open sky stay legible against any gradient ------------------------- */
+.marker__label {
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.6), 0 0 2px rgb(255 255 255 / 0.5);
+}
+
+:root[data-sky="dark"] .marker__label {
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.7), 0 0 2px rgb(0 0 0 / 0.6);
+}
+
+/* --- Paper grain, on the printed panels only ---------------------------------------
+   (A full-screen overlay would have to be composited over the moving world every frame.) */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.card,
+.panel,
+.sheet,
+.sources {
+  background-image: var(--grain);
+  /* Nearly opaque paper: the blur behind it was barely visible and cost a redraw
+     every frame as the world moved underneath. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (max-width: 720px) {
+  /* Small floating panels keep the frame but drop the band: there's no room for it */
+  .panel::before {
+    display: none;
+  }
+
+  .altimeter {
+    padding-top: var(--space-1);
+  }
+
+  .dock .dock__summary {
+    padding-top: var(--space-1);
+  }
+
+  .chapter__num[data-n]::before {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .card::before,
+  .panel::before,
+  .sheet::before {
+    display: none;
+  }
+}

@@ -6,7 +6,7 @@
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--sky);
+  background: linear-gradient(to bottom, var(--sky-top, #68a8de), var(--sky-bottom, #eee6d6) 80%);
   --stack-x: 46%;
   --stack-w: clamp(56px, 7vw, 96px);
 }
@@ -15,6 +15,15 @@
   position: absolute;
   top: 0;
   left: 0;
+}
+
+/* A soft vignette, like an old print, keeps the eye in the middle */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgb(10 12 20 / 0.22));
+  pointer-events: none;
 }
 
 .scenery,
