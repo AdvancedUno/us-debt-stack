@@ -20,6 +20,7 @@ const isoDate = (d) => d.toISOString().slice(0, 10);
 export function requestUrls(today = new Date()) {
   const yearAgo = new Date(today);
   yearAgo.setUTCDate(yearAgo.getUTCDate() - 365);
+  const cacheKey = today.getTime().toString(36);
   return {
     debt: treasuryUrl('debt_to_penny', { sort: '-record_date', 'page[size]': 1 }),
     yearAgo: treasuryUrl('debt_to_penny', {
@@ -32,17 +33,20 @@ export function requestUrls(today = new Date()) {
       sort: 'record_date',
       'page[size]': 10000,
     }),
-    population: `${WORLD_BANK}/SP.POP.TOTL?format=json&mrv=1`,
-    gdp: `${WORLD_BANK}/NY.GDP.MKTP.CD?format=json&date=1960:2100&per_page=200`,
+    // `cb` makes each page load a cache miss. The World Bank's Cloudflare cache can
+    // serve copies without the CORS header (it ignores the Origin header), and browsers
+    // block those. A fresh copy always carries it. Two small requests per visit.
+    population: `${WORLD_BANK}/SP.POP.TOTL?format=json&mrv=1&cb=${cacheKey}`,
+    gdp: `${WORLD_BANK}/NY.GDP.MKTP.CD?format=json&date=1960:2100&per_page=200&cb=${cacheKey}`,
   };
 }
 
 /** fetch() + JSON with a hard timeout. */
-export async function fetchJSON(url, { timeoutMs = 5000, fetchImpl = globalThis.fetch } = {}) {
+export async function fetchJSON(url, { timeoutMs = 5000, fetchImpl = globalThis.fetch, headers } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`Timed out after ${timeoutMs} ms: ${url}`)), timeoutMs);
   try {
-    const res = await fetchImpl(url, { signal: controller.signal });
+    const res = await fetchImpl(url, headers ? { signal: controller.signal, headers } : { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     return await res.json();
   } finally {

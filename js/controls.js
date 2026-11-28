@@ -5,6 +5,7 @@
 import { dollarsToMeters, landmarkBelow, LANDMARKS, perPerson } from './scale.js';
 import { formatDate, formatHeight, formatNumber, formatPercent, formatUSD, formatUSDCompact } from './format.js';
 import { createSparkline } from './chart.js';
+import { parseAmount } from './amount.js';
 
 export function createControls({ root, data, onChange, onState = () => {}, onPlay = () => {}, onBorn = () => {}, reducedMotion }) {
   const $ = (sel) => root.querySelector(sel);
@@ -17,6 +18,11 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
   const lifetimeEl = $('[data-out="lifetime"]');
   const nationPanel = $('[data-panel="nation"]');
   const personPanel = $('[data-panel="person"]');
+  const amountPanel = $('[data-panel="amount"]');
+  const amountForm = $('.amount');
+  const amountInput = $('[data-control="amount"]');
+  const amountError = $('[data-out="amount-error"]');
+  const guessPreset = $('[data-amount="guess"]');
   const todayBtn = $('[data-control="today"]');
   const playBtn = $('[data-control="play"]');
   const bornInput = $('[data-control="born"]');
@@ -55,7 +61,8 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
 
   load(data);
   slider.value = String(lastIndex);
-  const state = { mode: 'nation', index: lastIndex, denomination: 100, bornYear: null };
+  const state = { mode: 'nation', index: lastIndex, denomination: 100, bornYear: null, amount: 1e9 };
+  let guessDollars = null;
   let shown = data.debt.total;
   let anim = 0;
 
@@ -105,14 +112,15 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
   }
 
   function publicState() {
-    return state.mode === 'person'
-      ? { mode: 'person', denomination: state.denomination }
-      : { mode: 'nation', year: entries[state.index].year };
+    if (state.mode === 'person') return { mode: 'person', denomination: state.denomination };
+    if (state.mode === 'amount') return { mode: 'amount', amount: state.amount };
+    return { mode: 'nation', year: entries[state.index].year };
   }
 
   function emit({ behavior = 'instant', fly = true, animate = true } = {}) {
     nationPanel.hidden = state.mode !== 'nation';
     personPanel.hidden = state.mode !== 'person';
+    amountPanel.hidden = state.mode !== 'amount';
     modeInputs.forEach((r) => { r.checked = r.value === state.mode; });
     denomInputs.forEach((r) => { r.checked = Number(r.value) === state.denomination; });
 
@@ -140,6 +148,17 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
         behavior,
         fly,
       });
+    } else if (state.mode === 'amount') {
+      const top = dollarsToMeters(state.amount);
+      const ofDebt = state.amount / data.debt.total;
+      labelEl.textContent = 'Any amount, in $100 bills';
+      heightEl.textContent = `Stack: ${formatHeight(top)}.`;
+      contextEl.textContent = context(top);
+      gdpEl.textContent = ofDebt >= 1
+        ? `That’s ${formatNumber(ofDebt, 1)} times today’s debt.`
+        : `That’s ${ofDebt >= 0.001 ? formatPercent(ofDebt, ofDebt < 0.1 ? 2 : 1) : 'less than 0.1%'} of today’s debt.`;
+      countTo(state.amount, animate);
+      onChange({ top, publicTop: null, denomination: 100, label: formatUSDCompact(state.amount), behavior, fly });
     } else {
       const top = dollarsToMeters(share, state.denomination);
       labelEl.textContent = `One person’s share (÷ ${formatNumber(data.population.value / 1e6, 1)} million people, ${data.population.year})`;
@@ -185,6 +204,18 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
       state.denomination = denomination;
       emit(opts);
     },
+    selectAmount(amount, opts = {}) {
+      state.mode = 'amount';
+      state.amount = amount;
+      amountInput.value = formatUSD(amount);
+      amountError.hidden = true;
+      emit(opts);
+    },
+    /** The reader's guess (as a height) becomes a preset: "How much is my guess?" */
+    setGuess(dollars) {
+      guessDollars = dollars;
+      guessPreset.hidden = false;
+    },
     setPlaying(playing) {
       playBtn.setAttribute('aria-pressed', String(playing));
       playBtn.querySelector('.play__label').textContent = playing ? 'Pause' : 'Play 1790 → today';
@@ -212,6 +243,22 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
     state.denomination = Number(radio.value);
     emit({ behavior: smooth() });
   }));
+  amountForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const amount = parseAmount(amountInput.value);
+    if (amount == null) {
+      amountError.hidden = false;
+      return;
+    }
+    self.selectAmount(amount, { behavior: smooth() });
+  });
+  for (const preset of root.querySelectorAll('[data-amount]')) {
+    preset.addEventListener('click', () => {
+      const amount = preset.dataset.amount === 'guess' ? guessDollars : Number(preset.dataset.amount);
+      if (amount) self.selectAmount(amount, { behavior: smooth() });
+    });
+  }
+
   bornInput.addEventListener('change', () => {
     const y = Number(bornInput.value);
     state.bornYear = Number.isInteger(y) && y > 0 ? y : null;
@@ -232,5 +279,6 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
   });
 
   amountEl.textContent = formatUSD(shown);
+  amountInput.value = formatUSD(state.amount);
   return self;
 }

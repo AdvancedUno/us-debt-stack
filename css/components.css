@@ -653,11 +653,13 @@
   margin-top: var(--space-1);
 }
 
-/* --- Tooltip -------------------------------------------------------------------------- */
+/* --- Tooltip / stack inspector ------------------------------------------------------- */
 .tip {
   display: grid;
-  gap: 4px;
-  max-width: 19rem;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px var(--space-2);
+  max-width: 23rem;
   padding: var(--space-1) var(--space-2);
   background: var(--paper-solid);
   border: 1px solid var(--paper-border);
@@ -671,10 +673,42 @@
   display: none;
 }
 
+.tip__body {
+  display: grid;
+  gap: 3px;
+}
+
 .tip__row {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* The loupe: a magnified side view of the bills under the pointer. The bill you're on
+   sits in the middle with a gold edge; the others slide past as you move. */
+.loupe {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--paper-solid);
+  box-shadow: 0 0 0 1px var(--paper-border), inset 0 0 12px rgb(0 0 0 / 0.25);
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.2), transparent 30%, transparent 70%, rgb(0 0 0 / 0.2)),
+    linear-gradient(90deg, transparent 40%, rgb(var(--strap-100) / 0.9) 40% 60%, transparent 60%),
+    repeating-linear-gradient(to top, var(--money-dark) 0 1px, #a8d48a 1px 3px, var(--money) 3px 8px);
+  background-position: 0 0, 0 0, 0 var(--phase, 0px);
+}
+
+.loupe__bill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 4px);
+  height: 8px;
+  background: rgb(255 236 170 / 0.55);
+  border-block: 1.5px solid #8a5a12;
 }
 
 .tip__note {

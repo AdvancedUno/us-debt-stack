@@ -5,7 +5,9 @@
 import { writeFile } from 'node:fs/promises';
 import { fetchLive } from '../js/api.js';
 
-const { data, errors } = await fetchLive({ timeoutMs: 20_000 });
+// Send an Origin like a browser would, so the World Bank's CDN never caches a copy
+// without CORS headers (which would then break the site for browsers).
+const { data, errors } = await fetchLive({ timeoutMs: 20_000, headers: { Origin: 'https://example.org' } });
 const failed = Object.keys(errors);
 if (failed.length) {
   for (const key of failed) console.error(`${key}: ${errors[key].message}`);

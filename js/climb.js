@@ -150,6 +150,11 @@ export function createClimb({ stage, track, chapters }) {
       flagText.textContent = stack.label;
       schedule();
     },
+    /** The true altitude (m) drawn at viewport y (px) right now. */
+    altitudeAtY(y) {
+      const p = progressFromScroll();
+      return altitudeAt(p + (vh * EYE - y) / P, chapters);
+    },
     /** The scroll position (px) that puts the camera at altitude h. */
     scrollTopFor(h) {
       return climbTop + progressAt(h, chapters) * P;

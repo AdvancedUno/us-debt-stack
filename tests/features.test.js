@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { dollarsToMeters, nextMilestone, paceOf, waysToSee } from '../js/scale.js';
 import { hashFor, isStateHash, parseHash } from '../js/share.js';
 import { EVENTS } from '../js/events.js';
+import { parseAmount } from '../js/amount.js';
 
 const close = (a, b, rel = 0.01) => assert.ok(Math.abs(a - b) <= Math.abs(b) * rel, `${a} vs ${b}`);
 const DEBT = 40_727_354_329_919.53;
@@ -47,6 +48,27 @@ test('share links round-trip', () => {
   assert.equal(hashFor({ mode: 'person', denomination: 100 }), '#person-100');
   assert.ok(isStateHash('#year-2008'));
   assert.ok(!isStateHash('#orbit'));
+});
+
+test('parseAmount reads amounts the way people type them', () => {
+  assert.equal(parseAmount('2.5 billion'), 2.5e9);
+  assert.equal(parseAmount('$750,000'), 750_000);
+  assert.equal(parseAmount('40T'), 40e12);
+  assert.equal(parseAmount('1.2 trillion dollars'), 1.2e12);
+  assert.equal(parseAmount(' $3 mn '), 3e6);
+  assert.equal(parseAmount('3e9'), 3e9);
+  assert.equal(parseAmount('.5k'), 500);
+  assert.equal(parseAmount('100 USD'), 100);
+  for (const bad of ['', 'abc', '-5', '0', '5 gazillion', '1.2.3', '1e30', null]) {
+    assert.equal(parseAmount(bad), null, String(bad));
+  }
+});
+
+test('amount share links', () => {
+  assert.deepEqual(parseHash('#amount-2500000000'), { mode: 'amount', amount: 2.5e9 });
+  assert.equal(hashFor({ mode: 'amount', amount: 2.5e9 }), '#amount-2500000000');
+  assert.equal(parseHash('#amount-0'), null);
+  assert.ok(isStateHash('#amount-1000'));
 });
 
 test('events are in order and well-formed', () => {

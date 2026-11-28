@@ -47,6 +47,9 @@ test('year-ago query asks for the first record 365 days back', () => {
   const urls = requestUrls(new Date('2026-11-24T12:00:00Z'));
   assert.match(decodeURIComponent(urls.yearAgo), /filter=record_date:gte:2025-11-24/);
   assert.match(decodeURIComponent(urls.debt), /sort=-record_date&page\[size\]=1/);
+  // A per-load cache key, so the World Bank CDN never serves a copy without CORS headers
+  assert.match(urls.population, /&cb=[0-9a-z]+$/);
+  assert.notEqual(requestUrls(new Date('2026-11-24T12:00:01Z')).population, urls.population);
 });
 
 test('fetchJSON aborts after the timeout', async () => {

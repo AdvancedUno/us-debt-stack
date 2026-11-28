@@ -130,7 +130,7 @@ export function createHistoryChart(root, { onPick }) {
   function render() {
     const width = Math.max(300, figure.clientWidth);
     const height = Math.round(Math.min(420, Math.max(260, width * 0.46)));
-    const m = { l: mode === 'gdp' ? 44 : 72, r: 14, t: 34, b: 30 };
+    const m = { l: mode === 'gdp' ? 44 : 72, r: 14, t: 46, b: 30 }; // top room for 3 label rows
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
@@ -178,16 +178,27 @@ export function createHistoryChart(root, { onPick }) {
       t.textContent = String(yr);
     }
 
-    // Event bands with short labels on alternating rows
+    // Event bands. Labels go on the lowest row where they don't touch the previous
+    // label (measured after drawing); one that fits no row is left to the tooltip.
     const events = svgEl('g', { class: 'chart__events' }, svg);
-    EVENTS.filter((e) => e.end >= pts[0].x && e.year <= pts.at(-1).x).forEach((e, i) => {
+    const rowEnds = [-Infinity, -Infinity, -Infinity];
+    EVENTS.filter((e) => e.end >= pts[0].x && e.year <= pts.at(-1).x).forEach((e) => {
       const x0 = x(Math.max(e.year, pts[0].x));
       const x1 = Math.max(x0 + 2, x(Math.min(e.end + 1, pts.at(-1).x)));
       svgEl('rect', { x: x0, y: m.t, width: x1 - x0, height: height - m.t - m.b }, events);
-      if (width >= 560) {
-        const label = svgEl('text', { x: x0, y: m.t - 6 - (i % 2) * 12, class: 'chart__event-label' }, events);
-        label.textContent = e.short;
+      if (width < 480) return;
+      const label = svgEl('text', { x: x0, y: 0, class: 'chart__event-label' }, events);
+      label.textContent = e.short;
+      const w = label.getComputedTextLength();
+      const lx = Math.min(x0, width - m.r - w); // keep the last labels inside the chart
+      const row = rowEnds.findIndex((end) => lx > end + 6);
+      if (row < 0) {
+        label.remove();
+        return;
       }
+      rowEnds[row] = lx + w;
+      label.setAttribute('x', lx);
+      label.setAttribute('y', m.t - 6 - row * 12);
     });
 
     // Area and line

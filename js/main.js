@@ -1,13 +1,13 @@
 // Stack It: entry point. Loads the data, fills in the text, and wires the modules together.
 
 import { streamData } from './api.js';
-import { MOON_DISTANCE_M, buildChapters, dollarsToMeters, growthPerSecond } from './scale.js';
+import { MOON_DISTANCE_M, buildChapters, dollarsToMeters, growthPerSecond, metersToDollars } from './scale.js';
 import { formatDate, formatHeight, formatPercent, formatUSD } from './format.js';
 import { BILL } from './art.js';
 import { createClimb } from './climb.js';
 import { createAltimeter } from './altimeter.js';
 import { createScenery } from './scenery.js';
-import { createLandmarks } from './landmarks.js';
+import { createLandmarks, prepareDrawIn } from './landmarks.js';
 import { createBreakdown } from './breakdown.js';
 import { createControls } from './controls.js';
 import { createTicker } from './ticker.js';
@@ -103,10 +103,16 @@ function start(data) {
     reducedMotion,
   }));
 
-  const breakdown = createBreakdown({ stage, stackEl: stage.querySelector('.stack'), tip: $('.tip'), debt: data.debt });
-
   // Explore dock, history chart and shareable links all drive the same stack.
-  let stack = null;
+  let stack = { top: stackTop, publicTop: null, denomination: 100, label: '' };
+  const breakdown = createBreakdown({
+    stage,
+    stackEl: stage.querySelector('.stack'),
+    tip: $('.tip'),
+    climb,
+    getStack: () => stack,
+    debt: data.debt,
+  });
   let timelapse = null;
   let hashTimer = 0;
   const historyChart = createHistoryChart($('#history'), {
@@ -117,7 +123,7 @@ function start(data) {
     data,
     reducedMotion,
     onChange({ top, publicTop, denomination, label, behavior, fly }) {
-      stack = { top, denomination, label };
+      stack = { top, publicTop, denomination, label };
       climb.setStack({ top, publicTop, denomination, label });
       breakdown.setEnabled(publicTop != null);
       if (fly) climb.scrollToAltitude(top, { behavior });
@@ -164,7 +170,10 @@ function start(data) {
   const elevator = createElevator({ climb, narrator, reducedMotion, getStack: () => stack });
   const guess = createGuess({
     root: $('.guess'),
-    onGuess: (h) => landmarks.setGuess(h, dollarsToMeters(debt)),
+    onGuess: (h) => {
+      landmarks.setGuess(h, dollarsToMeters(debt));
+      controls.setGuess(metersToDollars(h));
+    },
     onReveal: () => {},
   });
   guess.setActual(stackTop);
@@ -182,6 +191,7 @@ function start(data) {
   if (shared) {
     guess.skip();
     if (shared.mode === 'person') controls.selectPerson(shared.denomination);
+    else if (shared.mode === 'amount') controls.selectAmount(shared.amount);
     else controls.selectYear(shared.year);
   }
 
@@ -203,8 +213,23 @@ function start(data) {
   };
 }
 
+/**
+ * Chapter cards fade in while their chapter is in the middle of the screen and out
+ * after, so only the current chapter's text is up (short chapters used to overlap).
+ */
+function revealChapters() {
+  const observer = new IntersectionObserver((entries) => {
+    for (const e of entries) e.target.classList.toggle('is-in', e.isIntersecting);
+  }, { rootMargin: '-38% 0px -38% 0px' });
+  document.querySelectorAll('.chapter').forEach((section) => observer.observe(section));
+}
+
 async function init() {
-  $('.intro__bill').innerHTML = BILL;
+  const bill = $('.intro__bill');
+  bill.innerHTML = BILL;
+  prepareDrawIn(bill);
+  requestAnimationFrame(() => requestAnimationFrame(() => bill.classList.add('is-drawn')));
+  revealChapters();
 
   let update = null;
   let latest = null;

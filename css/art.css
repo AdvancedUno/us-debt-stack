@@ -48,6 +48,43 @@ svg .bill__word { font: 600 7px var(--font-ui); letter-spacing: 0.22em; fill: #2
   height: auto;
 }
 
+/* Engraved in: strokes draw themselves the first time a drawing comes into view,
+   then the fills and hatching fade in. (Strokes scale normally here so the
+   normalized dash lengths stay correct.) */
+.art svg *,
+.intro__bill svg * {
+  vector-effect: none !important;
+}
+
+.draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  fill-opacity: 0;
+}
+
+.is-drawn .draw {
+  animation:
+    draw-stroke 1.3s var(--ease) var(--d, 0ms) forwards,
+    draw-fill 700ms var(--ease) calc(var(--d, 0ms) + 700ms) forwards;
+}
+
+@keyframes draw-stroke {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes draw-fill {
+  to { fill-opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw,
+  .is-drawn .draw {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    animation: none;
+  }
+}
+
 /* Things that fly or orbit are centered on their line, so they sit past the label */
 .art--center {
   left: calc(var(--stack-x) + var(--stack-w) / 2 + 13rem);

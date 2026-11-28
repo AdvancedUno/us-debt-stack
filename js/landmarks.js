@@ -38,6 +38,7 @@ export function createLandmarks({ markerLayer, artLayer }) {
       artEl.setAttribute('aria-hidden', 'true');
       artEl.innerHTML = art.markup;
       artEl.style.visibility = 'hidden';
+      prepareDrawIn(artEl);
       artLayer.append(artEl);
     }
 
@@ -148,6 +149,10 @@ export function createLandmarks({ markerLayer, artLayer }) {
       if (visible !== it.visible) {
         it.marker.style.visibility = visible ? 'visible' : 'hidden';
         if (it.artEl) it.artEl.style.visibility = visible ? 'visible' : 'hidden';
+        // The first time a drawing comes into view, its lines draw themselves in
+        if (visible && it.artEl && !it.artEl.classList.contains('is-drawn')) {
+          requestAnimationFrame(() => it.artEl.classList.add('is-drawn'));
+        }
         it.visible = visible;
         if (!visible && open === it) closeCard();
       }
@@ -168,6 +173,19 @@ export function createLandmarks({ markerLayer, artLayer }) {
         : `The real stack stopped below this, at ${formatHeight(actual)}.`;
     },
   };
+}
+
+/**
+ * Ready a drawing to be "engraved" in: each stroke gets a normalized length so CSS can
+ * animate it from 0 to 1, then the fills fade in. Dashed strokes keep their dashes.
+ */
+export function prepareDrawIn(root) {
+  root.querySelectorAll('svg path, svg rect, svg circle, svg ellipse, svg line').forEach((shape, i) => {
+    if (shape.hasAttribute('stroke-dasharray')) return;
+    shape.setAttribute('pathLength', '1');
+    shape.classList.add('draw');
+    shape.style.setProperty('--d', `${Math.min(i, 12) * 45}ms`);
+  });
 }
 
 function buildCard() {

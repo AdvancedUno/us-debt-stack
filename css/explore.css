@@ -210,6 +210,68 @@
   font-weight: 400;
 }
 
+/* Any amount */
+.amount {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.amount input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--paper-border);
+  border-radius: 999px;
+  background: var(--paper-solid);
+  font: inherit;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount input[aria-invalid="true"],
+.amount:has(+ .amount__error:not([hidden])) input {
+  border-color: #a33a1f;
+}
+
+.button--small {
+  padding: 6px 14px;
+  font-size: var(--step--1);
+}
+
+.amount__error {
+  color: #a33a1f;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--space-1);
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--paper-border);
+  border-radius: 999px;
+  background: var(--paper-solid);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.chip:hover {
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.chip--accent {
+  border-color: rgb(138 90 18 / 0.4);
+  color: #8a5a12;
+}
+
 .dock__lifetime:empty {
   display: none;
 }

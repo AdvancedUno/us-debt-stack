@@ -1,88 +1,107 @@
-// Stack It: hover (or focus, or tap) the stack to split it into debt held by the
-// public and intragovernmental holdings.
+// Stack It: the stack inspector. Hover (or tap, or focus) any point on the stack to
+// see a magnified view of the bills there: which bill it is, how much money is
+// stacked below it, and, for today's figure, who holds that part of the debt.
+// While inspecting today's stack it splits into debt held by the public (green,
+// bottom) and intragovernmental holdings (gold, top).
 
-import { formatHeight, formatPercent, formatUSDCompact } from './format.js';
-import { dollarsToMeters } from './scale.js';
+import { BILL_THICKNESS_M } from './scale.js';
+import { formatHeight, formatNumber, formatPercent, formatUSDCompact } from './format.js';
 
-export function createBreakdown({ stage, stackEl, tip, debt }) {
-  let share = debt.public / debt.total;
+export function createBreakdown({ stage, stackEl, tip, climb, getStack, debt }) {
   let enabled = true;
-  let pinned = false;
+  let pinned = null; // the viewport y a tap pinned, or null
 
-  const html = () => enabled
-    ? `<strong>Who holds this debt</strong>
-       <span class="tip__row"><i class="swatch swatch--public"></i>Held by the public: ${formatUSDCompact(debt.public)} (${formatPercent(share)})</span>
-       <span class="tip__row"><i class="swatch swatch--intra"></i>Intragovernmental: ${formatUSDCompact(debt.intragov)} (${formatPercent(1 - share)})</span>
-       <span class="tip__note">The intragovernmental part is drawn on top, from ${formatHeight(dollarsToMeters(debt.public))} up.</span>`
-    : `<strong>Who holds this debt</strong><span class="tip__note">The public / intragovernmental split is available for today’s figure only.</span>`;
+  const share = () => debt.public / debt.total;
+
+  function content(y) {
+    const stack = getStack();
+    const altitude = Math.max(0, Math.min(stack.top, climb.altitudeAtY(y)));
+    const bill = Math.floor(altitude / BILL_THICKNESS_M) + 1;
+    const below = (bill - 1) * stack.denomination;
+    const phase = ((altitude / BILL_THICKNESS_M) % 1) * 8; // the loupe's stripes slide as you move
+
+    let holder = '';
+    if (enabled && stack.publicTop != null) {
+      const isPublic = altitude <= stack.publicTop;
+      holder = `<span class="tip__row"><i class="swatch swatch--${isPublic ? 'public' : 'intra'}"></i>`
+        + (isPublic
+          ? `Held by the public: ${formatUSDCompact(debt.public)} of it (${formatPercent(share())})`
+          : `Intragovernmental: ${formatUSDCompact(debt.intragov)} of it (${formatPercent(1 - share())})`)
+        + '</span>';
+    }
+    return `
+      <span class="loupe" aria-hidden="true" style="--phase:${phase.toFixed(2)}px"><span class="loupe__bill"></span></span>
+      <span class="tip__body">
+        <strong>Bill no. ${formatNumber(bill)}</strong>
+        <span class="tip__row">${formatHeight(altitude)} up, with ${formatUSDCompact(below)} below it</span>
+        ${holder}
+        <span class="tip__note">${enabled ? 'Gold marks the intragovernmental part, on top.' : 'The public / intragovernmental split is for today’s figure only.'}</span>
+      </span>`;
+  }
 
   function show(x, y) {
-    tip.innerHTML = html();
+    tip.innerHTML = content(y);
     tip.hidden = false;
     place(x, y);
     stage.classList.toggle('is-split', enabled);
   }
   function hide() {
-    if (pinned) return;
     tip.hidden = true;
     stage.classList.remove('is-split');
   }
   function place(x, y) {
     const pad = 16;
     const { width, height } = tip.getBoundingClientRect();
-    const left = Math.min(window.innerWidth - width - pad, x + 18);
-    const top = Math.min(window.innerHeight - height - pad, Math.max(pad, y - height / 2));
+    const left = Math.min(window.innerWidth - width - pad, x + 22);
+    const top = Math.min(window.innerHeight - height - pad, Math.max(pad + 56, y - height / 2));
     tip.style.transform = `translate3d(${left}px, ${top}px, 0)`;
   }
-  const center = () => {
-    const r = stackEl.getBoundingClientRect();
-    return [r.right, Math.min(window.innerHeight * 0.5, r.top + r.height / 2)];
-  };
+  const stackRight = () => stackEl.getBoundingClientRect().right;
+  const eyeY = () => window.innerHeight * 0.62;
 
-  stackEl.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse') show(e.clientX, e.clientY);
-  });
   stackEl.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' && !tip.hidden) place(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse' && pinned == null) show(e.clientX, e.clientY);
   });
   stackEl.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse') hide();
+    if (e.pointerType === 'mouse' && pinned == null) hide();
   });
-  stackEl.addEventListener('focus', () => show(...center()));
+  // Tap (touch has no hover), click, or Enter/Space pins the inspector at that point
+  stackEl.addEventListener('click', (e) => {
+    if (pinned != null) {
+      pinned = null;
+      hide();
+    } else {
+      pinned = e.detail === 0 ? eyeY() : e.clientY; // detail 0: keyboard-triggered click
+      show(stackRight(), pinned);
+    }
+  });
+  stackEl.addEventListener('focus', () => show(stackRight(), eyeY()));
   stackEl.addEventListener('blur', () => {
-    pinned = false;
+    pinned = null;
     hide();
   });
-  // Tap or Enter/Space pins it open (touch has no hover)
-  const toggle = () => {
-    pinned = !pinned;
-    if (pinned) show(...center());
-    else hide();
-  };
-  stackEl.addEventListener('click', toggle);
   stackEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      toggle();
+      stackEl.click(); // a role="button" div doesn't do this by itself
     }
     if (e.key === 'Escape') {
-      pinned = false;
+      pinned = null;
       hide();
     }
   });
+  // A pinned inspector follows the scroll: the bill under it changes as you climb
   window.addEventListener('scroll', () => {
-    if (pinned && !tip.hidden) place(...center());
+    if (pinned != null && !tip.hidden) show(stackRight(), pinned);
   }, { passive: true });
 
   return {
     setDebt(next) {
       debt = next;
-      share = debt.public / debt.total;
-      if (!tip.hidden) show(...center());
     },
     setEnabled(value) {
       enabled = value;
-      if (!tip.hidden) show(...center());
+      if (!tip.hidden) hide();
     },
   };
 }

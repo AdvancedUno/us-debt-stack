@@ -305,8 +305,9 @@
     <div class="dock__body">
       <fieldset class="segmented">
         <legend class="visually-hidden">Whose debt</legend>
-        <label><input type="radio" name="mode" value="nation" checked><span>Whole country</span></label>
+        <label><input type="radio" name="mode" value="nation" checked><span>Country</span></label>
         <label><input type="radio" name="mode" value="person"><span>Per person</span></label>
+        <label><input type="radio" name="mode" value="amount"><span>Any amount</span></label>
       </fieldset>
 
       <p class="dock__label" data-out="label">&hellip;</p>
@@ -344,6 +345,22 @@
           <label><input type="radio" name="denomination" value="100" checked><span>$100 bills</span></label>
           <label><input type="radio" name="denomination" value="1"><span>$1 bills</span></label>
         </fieldset>
+      </div>
+
+      <div data-panel="amount" hidden>
+        <form class="amount">
+          <label for="amount-input" class="visually-hidden">Any dollar amount</label>
+          <input id="amount-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+            data-control="amount" placeholder="e.g. 2.5 billion" aria-describedby="amount-error">
+          <button type="submit" class="button button--small">Stack it</button>
+        </form>
+        <p class="dock__note amount__error" id="amount-error" data-out="amount-error" hidden>Try something like 750,000 or 2.5 billion.</p>
+        <div class="presets" role="group" aria-label="Presets">
+          <button type="button" class="chip" data-amount="1000000">$1 million</button>
+          <button type="button" class="chip" data-amount="1000000000">$1 billion</button>
+          <button type="button" class="chip" data-amount="1000000000000">$1 trillion</button>
+          <button type="button" class="chip chip--accent" data-amount="guess" hidden>My guess</button>
+        </div>
       </div>
       <button type="button" class="link-button dock__copy" data-control="copy">Copy link to this view</button>
     </div>
