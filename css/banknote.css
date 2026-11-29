@@ -116,13 +116,121 @@
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 }
 
-/* --- Labels on the open sky stay legible against any gradient ------------------------- */
+/* --- Landmark labels are small printed plaques -------------------------------------------
+   Paper on any sky, so they read the same at dawn and in orbit. */
 .marker__label {
-  text-shadow: 0 0 6px rgb(255 255 255 / 0.6), 0 0 2px rgb(255 255 255 / 0.5);
+  padding: 4px 10px 5px;
+  border-radius: 6px;
+  background: var(--paper-stock);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper-stock), inset 0 0 0 3px var(--frame), 0 4px 12px rgb(0 0 0 / 0.18);
 }
 
-:root[data-sky="dark"] .marker__label {
-  text-shadow: 0 0 6px rgb(0 0 0 / 0.7), 0 0 2px rgb(0 0 0 / 0.6);
+.marker__label:hover,
+.marker.is-open .marker__label {
+  background: #fff;
+}
+
+.marker__detail {
+  color: var(--ink-soft);
+  font-size: var(--step--2);
+}
+
+/* The leader line ends in a small dot where it meets the label */
+.marker__line {
+  position: relative;
+}
+
+.marker__line::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -3.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--on-sky);
+}
+
+.marker--guess .marker__label {
+  box-shadow: inset 0 0 0 2px var(--paper-stock), inset 0 0 0 3px rgb(138 90 18 / 0.6), 0 4px 12px rgb(0 0 0 / 0.18);
+}
+
+/* --- Chapter title cards ------------------------------------------------------------------ */
+.chapter-title {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  top: 24vh;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+  color: var(--on-sky);
+}
+
+.chapter-title.is-showing {
+  animation: title-card 2.4s var(--ease) both;
+}
+
+.chapter-title__seal {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--money-dark);
+  background:
+    radial-gradient(circle, #fbf8ee 0 54%, transparent 55%),
+    repeating-conic-gradient(rgb(47 82 34 / 0.6) 0 3deg, transparent 3deg 7.5deg),
+    #fbf8ee;
+  box-shadow: 0 0 0 1.5px rgb(47 82 34 / 0.55), 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+.chapter-title__kicker {
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.chapter-title__name {
+  max-width: 34vw; /* stay in the open sky between the chapter card and the Explore panel */
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.18);
+}
+
+:root[data-sky="light"] .chapter-title {
+  color: #1d3a14;
+}
+
+:root[data-sky="light"] .chapter-title__name {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 18px rgb(255 255 255 / 0.5);
+}
+
+@keyframes title-card {
+  0% { opacity: 0; transform: translate(-50%, 12px); letter-spacing: 0.04em; }
+  18% { opacity: 1; transform: translate(-50%, 0); letter-spacing: -0.01em; }
+  72% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes title-card {
+    0%, 100% { opacity: 0; }
+    15%, 75% { opacity: 1; }
+  }
 }
 
 /* --- Paper grain, on the printed panels only ---------------------------------------
@@ -143,6 +251,11 @@
 }
 
 @media (max-width: 720px) {
+  /* No open sky for title cards on a phone; the chapter card already shows the title */
+  .chapter-title {
+    display: none;
+  }
+
   /* Small floating panels keep the frame but drop the band: there's no room for it */
   .panel::before {
     display: none;

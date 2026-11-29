@@ -232,6 +232,15 @@ export function paceOf(ratePerSecond) {
   return { second: per(1), day: per(SECONDS_PER_DAY), year: per(SECONDS_PER_YEAR) };
 }
 
+/**
+ * Interest accruing per second on `debt` at an average annual rate of `percent`.
+ * An estimate: it applies the average rate on interest-bearing debt to the total,
+ * and includes interest credited to government trust funds.
+ */
+export function interestPerSecond(debt, percent) {
+  return (debt * (percent / 100)) / SECONDS_PER_YEAR;
+}
+
 /** When `current` reaches the next multiple of `step` at a constant rate. */
 export function nextMilestone(current, ratePerSecond, step = 1e12) {
   const target = (Math.floor(current / step) + 1) * step;

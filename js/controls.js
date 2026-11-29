@@ -7,7 +7,7 @@ import { formatDate, formatHeight, formatNumber, formatPercent, formatUSD, forma
 import { createSparkline } from './chart.js';
 import { parseAmount } from './amount.js';
 
-export function createControls({ root, data, onChange, onState = () => {}, onPlay = () => {}, onBorn = () => {}, reducedMotion }) {
+export function createControls({ root, data, onChange, onState = () => {}, onPlay = () => {}, onBorn = () => {}, onGhost = () => {}, reducedMotion }) {
   const $ = (sel) => root.querySelector(sel);
   const slider = $('[data-control="year"]');
   const amountEl = $('[data-out="amount"]');
@@ -23,6 +23,9 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
   const amountInput = $('[data-control="amount"]');
   const amountError = $('[data-out="amount-error"]');
   const guessPreset = $('[data-amount="guess"]');
+  const ghostSelect = $('[data-control="ghost"]');
+  const ghostOut = $('[data-out="ghost"]');
+  const bornOption = ghostSelect.querySelector('[value="born"]');
   const todayBtn = $('[data-control="today"]');
   const playBtn = $('[data-control="play"]');
   const bornInput = $('[data-control="born"]');
@@ -266,7 +269,31 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
     sparkline.setBorn(valid ? state.bornYear : null);
     onBorn(valid ? state.bornYear : null);
     renderLifetime();
+    // Offer your birth year as a ghost stack
+    bornOption.hidden = !valid;
+    bornOption.disabled = !valid; // Safari ignores `hidden` on <option>
+    if (valid) bornOption.textContent = `${state.bornYear}, the year you were born`;
+    if (ghostSelect.value === 'born') showGhost();
   });
+
+  // Ghost stack: a past year's stack drawn beside the current one
+  function showGhost({ fly = true } = {}) {
+    const choice = ghostSelect.value;
+    const year = choice === 'born' ? state.bornYear : Number(choice);
+    const entry = choice && entries.find((e) => e.year === year);
+    if (!entry) {
+      ghostOut.textContent = '';
+      onGhost(null);
+      return;
+    }
+    const top = dollarsToMeters(entry.total);
+    const today = entries[lastIndex].total;
+    const times = today / entry.total;
+    ghostOut.textContent = `Ghost: FY ${year}, ${formatUSDCompact(entry.total)} (${formatHeight(top)}). `
+      + `Today's stack is ${times < 10 ? formatNumber(times, 1) : formatNumber(Math.round(times))}× as tall.`;
+    onGhost({ top, label: `FY ${year}` }, { fly, behavior: smooth() });
+  }
+  ghostSelect.addEventListener('change', () => showGhost());
   copyBtn.addEventListener('click', async () => {
     const label = copyBtn.textContent;
     try {

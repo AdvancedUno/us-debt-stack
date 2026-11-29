@@ -104,6 +104,43 @@
   background: #fff;
 }
 
+.topbar__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 9px;
+  border: 1px solid var(--paper-border);
+  border-radius: 999px;
+  background: var(--paper-solid);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.sound__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sound__waves {
+  opacity: 0.25;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.topbar__sound[aria-pressed="true"] {
+  color: var(--money-dark);
+}
+
+.topbar__sound[aria-pressed="true"] .sound__waves {
+  opacity: 1;
+}
+
 /* --- Narration bar ------------------------------------------------------------ */
 .narrator {
   position: fixed;
@@ -137,6 +174,75 @@
 .narrator__actions {
   display: flex;
   gap: var(--space-2);
+}
+
+/* The dock never grows past the screen; its body scrolls instead */
+.dock[open] {
+  max-height: calc(100vh - var(--topbar-h) - 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* --- Ghost stack: a past year, drawn translucent beside the real one ------------ */
+.ghost {
+  left: calc(var(--stack-x) - var(--stack-w) * 1.75);
+  width: calc(var(--stack-w) * 0.7);
+  border: 1.5px dashed rgb(47 82 34 / 0.75);
+  border-bottom: 0;
+  background: repeating-linear-gradient(45deg, rgb(133 187 101 / 0.34) 0 6px, rgb(133 187 101 / 0.14) 6px 12px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ghost[hidden] {
+  display: none;
+}
+
+:root[data-sky="dark"] .ghost {
+  border-color: rgb(190 230 160 / 0.7);
+}
+
+.ghost__label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  display: none;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: var(--step--2);
+  font-weight: 600;
+  color: var(--money-dark);
+  background: var(--paper-stock, #fbf8ee);
+  box-shadow: 0 0 0 1px rgb(47 82 34 / 0.4), 0 4px 10px rgb(0 0 0 / 0.15);
+}
+
+.ghost.has-top .ghost__label {
+  display: block;
+}
+
+.ghost-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.ghost-pick select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--paper-border);
+  border-radius: 8px;
+  background: var(--paper-solid);
+  font: inherit;
+  font-weight: 400;
+}
+
+[data-out="ghost"]:empty {
+  display: none;
 }
 
 /* --- Dock: timeline, play, born-in -------------------------------------------- */
@@ -665,6 +771,23 @@
   .topbar__elevator {
     padding: 4px 10px;
     white-space: nowrap;
+  }
+
+  /* Phones: the sound button is icon-only */
+  .topbar__sound {
+    padding: 5px 7px;
+  }
+
+  .sound__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .topbar__left {
+    gap: 6px;
   }
 
   .topbar__label,

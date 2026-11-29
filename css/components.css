@@ -529,7 +529,7 @@
 /* --- Altimeter -------------------------------------------------------------------- */
 .altimeter {
   display: grid;
-  grid-template-columns: 6px 1fr;
+  grid-template-columns: 84px 1fr;
   gap: var(--space-2);
   padding: var(--space-2);
   transition: opacity 300ms var(--ease), transform 300ms var(--ease);
@@ -546,19 +546,88 @@
   display: none;
 }
 
-.altimeter__gauge {
+/* The instrument tape: marks slide past a fixed gold pointer */
+.tape {
   position: relative;
-  border-radius: 3px;
-  background: rgb(22 24 29 / 0.1);
+  min-height: 150px;
   overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f2eee1, #fbf8ee 45%, #efe9d8);
+  box-shadow: inset 0 0 0 1px rgb(47 82 34 / 0.25), inset 0 6px 10px -6px rgb(0 0 0 / 0.25), inset 0 -6px 10px -6px rgb(0 0 0 / 0.25);
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
 }
 
-.altimeter__fill {
+.tape__track {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, var(--money), var(--money-dark));
-  transform: scaleY(0);
-  transform-origin: bottom;
+  inset: 0 0 auto;
+  height: 0;
+  will-change: transform;
+}
+
+.tape__tick,
+.tape__landmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 0;
+}
+
+.tape__tick {
+  width: 10px;
+  border-top: 1px solid rgb(47 82 34 / 0.45);
+}
+
+.tape__tick--major {
+  width: 18px;
+  border-top: 1.5px solid var(--money-dark);
+}
+
+.tape__tick--major::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 22px;
+  top: -0.62em;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.tape__landmark {
+  left: auto;
+  right: 6px;
+}
+
+.tape__landmark::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--art-accent, #dcaa3a);
+  box-shadow: 0 0 0 1.5px #fbf8ee, 0 0 0 2.5px rgb(138 90 18 / 0.6);
+}
+
+.tape__pointer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  border-top: 2px solid #8a5a12;
+}
+
+.tape__pointer::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -7px;
+  border-left: 9px solid #8a5a12;
+  border-block: 6px solid transparent;
 }
 
 .altimeter dl {
@@ -876,7 +945,12 @@
   }
 
   .altimeter {
+    grid-template-columns: 1fr;
     padding: var(--space-1) var(--space-2);
+  }
+
+  .tape {
+    display: none;
   }
 
   .altimeter dl {

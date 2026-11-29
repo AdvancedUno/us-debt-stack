@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchJSON, loadData, parseDebtRow, parseHistory, parseWorldBank, requestUrls, streamData } from '../js/api.js';
+import { fetchJSON, loadData, parseDebtRow, parseHistory, parseRate, parseWorldBank, requestUrls, streamData } from '../js/api.js';
 import { formatHeight, formatUSDCompact } from '../js/format.js';
 
 const PENNY = {
@@ -47,9 +47,8 @@ test('year-ago query asks for the first record 365 days back', () => {
   const urls = requestUrls(new Date('2026-11-24T12:00:00Z'));
   assert.match(decodeURIComponent(urls.yearAgo), /filter=record_date:gte:2025-11-24/);
   assert.match(decodeURIComponent(urls.debt), /sort=-record_date&page\[size\]=1/);
-  // A per-load cache key, so the World Bank CDN never serves a copy without CORS headers
-  assert.match(urls.population, /&cb=[0-9a-z]+$/);
-  assert.notEqual(requestUrls(new Date('2026-11-24T12:00:01Z')).population, urls.population);
+  assert.match(urls.population, /SP\.POP\.TOTL\?format=json&mrv=1$/);
+  assert.match(decodeURIComponent(urls.rate), /avg_interest_rates\?filter=security_desc:eq:Total\+Interest-bearing\+Debt/);
 });
 
 test('fetchJSON aborts after the timeout', async () => {
@@ -95,6 +94,7 @@ function fakeFetch(delays = {}) {
     if (url.includes('SP.POP')) return ['population', WB];
     if (url.includes('worldbank')) return ['gdp', WB];
     if (url.includes('debt_outstanding')) return ['history', HISTORY];
+    if (url.includes('avg_interest_rates')) return ['rate', { data: [{ record_date: '2026-10-31', avg_interest_rate_amt: '3.580' }] }];
     if (url.includes('gte')) return ['yearAgo', PENNY];
     return ['debt', PENNY];
   };
@@ -157,6 +157,22 @@ test('streamData: rejects when there is nothing to show', async () => {
     collect({ snapshot: 'fail', debt: 'fail' }),
     /No data/,
   );
+});
+
+test('parseRate reads the average interest rate', () => {
+  assert.deepEqual(
+    parseRate({ data: [{ record_date: '2026-10-31', avg_interest_rate_amt: '3.580' }] }),
+    { date: '2026-10-31', percent: 3.58 },
+  );
+  assert.throws(() => parseRate({ data: [] }), /no rows/);
+});
+
+test('streamData: a missing optional piece (interest rate) does not block the page', async () => {
+  const updates = await collect({ rate: 'fail' });
+  const last = updates.at(-1);
+  assert.equal(last.rate, null);
+  assert.equal(last.origin.rate, 'missing');
+  assert.equal(last.origin.debt, 'live');
 });
 
 test('formatting', () => {

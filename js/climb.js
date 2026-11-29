@@ -31,7 +31,11 @@ export function createClimb({ stage, track, chapters }) {
   const flag = stage.querySelector('.flag');
   const flagText = flag.querySelector('.flag__text');
 
+  const ghostEl = stage.querySelector('.ghost');
+  const ghostLabel = ghostEl.querySelector('.ghost__label');
+
   let stack = { top: 0, publicTop: null, denomination: 100, label: '' };
+  let ghost = null; // { top, label }: a second, translucent stack to compare against
   let levels = detailLevels(100);
   const subscribers = new Set();
 
@@ -120,6 +124,20 @@ export function createClimb({ stage, track, chapters }) {
       stackEl.style.visibility = 'hidden';
     }
 
+    // Ghost stack, beside the real one
+    if (ghost) {
+      const gTopY = yAt(ghost.top);
+      const gTop = Math.max(gTopY, -OFFSCREEN);
+      if (groundY > gTop && gTop < vh + OFFSCREEN) {
+        ghostEl.style.visibility = 'visible';
+        ghostEl.style.transform = `translate3d(0, ${gTop.toFixed(1)}px, 0)`;
+        ghostEl.style.height = `${(Math.min(groundY, vh + OFFSCREEN) - gTop).toFixed(1)}px`;
+        ghostEl.classList.toggle('has-top', gTopY > -OFFSCREEN);
+      } else {
+        ghostEl.style.visibility = 'hidden';
+      }
+    }
+
     // Flag planted on top of the stack
     const flagVisible = visibleY(topY, 0);
     flag.style.visibility = flagVisible ? 'visible' : 'hidden';
@@ -152,6 +170,13 @@ export function createClimb({ stage, track, chapters }) {
       levels = detailLevels(stack.denomination);
       stackEl.dataset.denomination = String(stack.denomination);
       flagText.textContent = stack.label;
+      schedule();
+    },
+    /** Show a translucent comparison stack ({ top, label }), or remove it (null). */
+    setGhost(next) {
+      ghost = next;
+      ghostEl.hidden = !next;
+      if (next) ghostLabel.textContent = next.label;
       schedule();
     },
     /** The true altitude (m) drawn at viewport y (px) right now. */

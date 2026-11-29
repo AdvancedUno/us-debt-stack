@@ -89,7 +89,7 @@
   z-index: 4;
   left: var(--space-3);
   bottom: var(--space-3);
-  width: 16.5rem;
+  width: 21rem; /* room for the instrument tape beside the readouts */
 }
 
 .dock {

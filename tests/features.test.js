@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dollarsToMeters, nextMilestone, paceOf, waysToSee } from '../js/scale.js';
+import { dollarsToMeters, interestPerSecond, nextMilestone, paceOf, waysToSee } from '../js/scale.js';
 import { hashFor, isStateHash, parseHash } from '../js/share.js';
 import { EVENTS } from '../js/events.js';
 import { parseAmount } from '../js/amount.js';
@@ -28,6 +28,12 @@ test('paceOf: per second, day and year', () => {
   close(p.day.dollars, 6.569e9);
   close(p.day.height, 7_175); // about 7.2 km a day
   close(p.year.height, dollarsToMeters(76_028.39 * 365.25 * 86_400));
+});
+
+test('interestPerSecond at the average rate', () => {
+  // $40.77T at 3.58% a year is about $1.46T a year, or about $46,250 a second
+  close(interestPerSecond(40.770711e12, 3.58), 46_252, 0.001);
+  assert.equal(interestPerSecond(1e12, 0), 0);
 });
 
 test('nextMilestone: the next whole trillion', () => {

@@ -1,7 +1,7 @@
 // Stack It: entry point. Loads the data, fills in the text, and wires the modules together.
 
-import { streamData } from './api.js';
-import { MOON_DISTANCE_M, buildChapters, dollarsToMeters, growthPerSecond, metersToDollars } from './scale.js';
+import { ANNUAL_KEYS, streamData } from './api.js';
+import { MOON_DISTANCE_M, buildChapters, dollarsToMeters, growthPerSecond, interestPerSecond, metersToDollars } from './scale.js';
 import { formatDate, formatHeight, formatPercent, formatUSD } from './format.js';
 import { BILL } from './art.js';
 import { createClimb } from './climb.js';
@@ -20,19 +20,32 @@ import { createHistoryChart } from './chart.js';
 import { createCompare } from './compare.js';
 import { createCountries } from './countries.js';
 import { hashFor, isStateHash, parseHash } from './share.js';
+import { countUp, createChapterTitles } from './titles.js';
+import { createSound } from './sound.js';
 
 const $ = (sel) => document.querySelector(sel);
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const reducedMotion = () => motionQuery.matches;
 
-const DATA_LABELS = { debt: 'today’s debt', yearAgo: 'last year’s debt', history: 'debt history', population: 'population', gdp: 'GDP' };
+const DATA_LABELS = { debt: 'today’s debt', yearAgo: 'last year’s debt', history: 'debt history', population: 'population', gdp: 'GDP', rate: 'interest rate' };
 
 function setField(name, text) {
   for (const el of document.querySelectorAll(`[data-field="${name}"]`)) el.textContent = text;
 }
 
 function showDataNote(data, { final }) {
-  const saved = Object.entries(data.origin).filter(([, origin]) => origin === 'snapshot').map(([key]) => DATA_LABELS[key]);
+  // Annual figures (population, GDP) don't get the warning: a saved copy is as current
+  // as live for a number published once a year. The sources footer says which was used.
+  const savedAnnual = ANNUAL_KEYS.filter((key) => data.origin[key] === 'snapshot');
+  const annualNote = $('[data-field="annual-note"]');
+  annualNote.hidden = !savedAnnual.length;
+  if (savedAnnual.length) {
+    annualNote.textContent = ` Population and GDP shown from the copy saved ${formatDate(data.snapshotDate)} (they change once a year).`;
+  }
+
+  const saved = Object.entries(data.origin)
+    .filter(([key, origin]) => origin === 'snapshot' && !ANNUAL_KEYS.includes(key))
+    .map(([key]) => DATA_LABELS[key]);
   const note = $('[data-field="data-note"]');
   note.hidden = !saved.length;
   if (!saved.length) return;
@@ -51,6 +64,14 @@ function renderFigures(data) {
   setField('growth-per-second', formatUSD(growthPerSecond(data.debt, data.yearAgo)));
   setField('gap-distance', formatHeight(MOON_DISTANCE_M - stackTop));
   setField('moon-percent', formatPercent(stackTop / MOON_DISTANCE_M));
+  // Interest, when the average-rate data is available
+  const interestWrap = document.querySelector('[data-field-wrap="interest"]');
+  interestWrap.hidden = !data.rate;
+  if (data.rate) {
+    setField('interest-per-second', formatUSD(interestPerSecond(debt, data.rate.percent)));
+    setField('interest-rate', `${data.rate.percent.toFixed(2)}%`);
+    setField('interest-date', formatDate(data.rate.date));
+  }
   renderRuler(stackTop);
 }
 
@@ -80,6 +101,8 @@ function start(data) {
   const rate = growthPerSecond(data.debt, data.yearAgo);
 
   renderFigures(data);
+  // The headline counts up from $0 on arrival
+  countUp($('[data-field="debt-total"]'), debt, formatUSD, { reducedMotion: reducedMotion() });
 
   const stage = $('.stage');
   // Chapter lengths are fixed from the first figure so the page never re-lays out under
@@ -91,7 +114,13 @@ function start(data) {
   climb.subscribe(createScenery(stage));
   const landmarks = createLandmarks({ markerLayer: stage.querySelector('.markers'), artLayer: stage.querySelector('.art-layer') });
   climb.subscribe(landmarks.update);
-  climb.subscribe(createAltimeter($('.altimeter')));
+  climb.subscribe(createAltimeter($('.altimeter'), { chapters }));
+  climb.subscribe(createSound($('.topbar__sound')));
+  climb.subscribe(createChapterTitles({
+    root: $('.chapter-title'),
+    chapters,
+    isBusy: () => !$('.narrator').hidden, // no title cards during the elevator or time-lapse
+  }));
   climb.subscribe(createNav({
     rail: $('.rail'),
     chapters,
@@ -142,6 +171,10 @@ function start(data) {
     },
     onPlay: () => timelapse.toggle(),
     onBorn: (year) => historyChart.setBorn(year),
+    onGhost: (ghost, { fly, behavior } = {}) => {
+      climb.setGhost(ghost);
+      if (ghost && fly) climb.scrollToAltitude(ghost.top, { behavior });
+    },
   });
   timelapse = createTimelapse({ controls, narrator });
   // Grabbing the slider or sparkline takes over from the time-lapse.
@@ -152,7 +185,7 @@ function start(data) {
   historyChart.setData(controls.entries, data.gdp);
 
   const compare = createCompare($('#compare'));
-  compare.setData({ debt, recordDate: data.debt.date, rate });
+  compare.setData({ debt, recordDate: data.debt.date, rate, interestRate: data.rate });
   createCountries($('#countries'));
 
   const ticker = createTicker({
@@ -206,7 +239,7 @@ function start(data) {
     breakdown.setDebt(next.debt);
     controls.setData(next);
     historyChart.setData(controls.entries, next.gdp);
-    compare.setData({ debt: next.debt.total, recordDate: next.debt.date, rate: nextRate });
+    compare.setData({ debt: next.debt.total, recordDate: next.debt.date, rate: nextRate, interestRate: next.rate });
     guess.setActual(dollarsToMeters(next.debt.total));
     ticker.setBase({ debt: next.debt.total, recordDate: next.debt.date, ratePerSecond: nextRate });
     window.stackIt.data = next;

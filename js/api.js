@@ -20,7 +20,6 @@ const isoDate = (d) => d.toISOString().slice(0, 10);
 export function requestUrls(today = new Date()) {
   const yearAgo = new Date(today);
   yearAgo.setUTCDate(yearAgo.getUTCDate() - 365);
-  const cacheKey = today.getTime().toString(36);
   return {
     debt: treasuryUrl('debt_to_penny', { sort: '-record_date', 'page[size]': 1 }),
     yearAgo: treasuryUrl('debt_to_penny', {
@@ -33,11 +32,17 @@ export function requestUrls(today = new Date()) {
       sort: 'record_date',
       'page[size]': 10000,
     }),
-    // `cb` makes each page load a cache miss. The World Bank's Cloudflare cache can
-    // serve copies without the CORS header (it ignores the Origin header), and browsers
-    // block those. A fresh copy always carries it. Two small requests per visit.
-    population: `${WORLD_BANK}/SP.POP.TOTL?format=json&mrv=1&cb=${cacheKey}`,
-    gdp: `${WORLD_BANK}/NY.GDP.MKTP.CD?format=json&date=1960:2100&per_page=200&cb=${cacheKey}`,
+    // The World Bank API sends its CORS header only some of the time (seen both on cached
+    // and fresh responses), so browsers are sometimes blocked. These figures change once a
+    // year, so the saved copy covers those times; see ANNUAL_KEYS.
+    population: `${WORLD_BANK}/SP.POP.TOTL?format=json&mrv=1`,
+    gdp: `${WORLD_BANK}/NY.GDP.MKTP.CD?format=json&date=1960:2100&per_page=200`,
+    // Average interest rate on all interest-bearing debt, monthly
+    rate: treasuryUrl('avg_interest_rates', {
+      filter: 'security_desc:eq:Total Interest-bearing Debt',
+      sort: '-record_date',
+      'page[size]': 1,
+    }),
   };
 }
 
@@ -96,14 +101,26 @@ export function parseWorldBank(json) {
   return series;
 }
 
+/** { date, percent } from Average Interest Rates on U.S. Treasury Securities. */
+export function parseRate(json) {
+  const row = json?.data?.[0];
+  if (!row) throw new Error('Average Interest Rates: no rows');
+  return { date: row.record_date, percent: toNumber(row.avg_interest_rate_amt, 'avg_interest_rate_amt') };
+}
+
 const PARSERS = {
   debt: parseDebtRow,
   yearAgo: parseDebtRow,
   history: parseHistory,
   population: (json) => parseWorldBank(json).at(-1),
   gdp: parseWorldBank,
+  rate: parseRate,
 };
 export const DATA_KEYS = Object.freeze(Object.keys(PARSERS));
+// Nice to have: the page still works (without the interest figures) if these are missing.
+export const OPTIONAL_KEYS = Object.freeze(['rate']);
+// Published once a year: a saved copy is as good as live, so failures here are quiet.
+export const ANNUAL_KEYS = Object.freeze(['population', 'gdp']);
 
 /**
  * Fetch every endpoint in parallel. Returns what succeeded and what failed.
@@ -161,6 +178,9 @@ export async function streamData({
       } else if (snapshot?.data?.[key]) {
         out[key] = snapshot.data[key];
         origin[key] = 'snapshot';
+      } else if (OPTIONAL_KEYS.includes(key)) {
+        out[key] = null; // nice-to-have: show the page without it
+        origin[key] = 'missing';
       } else {
         return null; // can't show this piece yet
       }

@@ -1,7 +1,7 @@
 // Stack It: "Other ways to see it". The same bills restated as weight, length, area,
 // time to count and $1 bills, plus how fast the stack grows, live.
 
-import { MOON_DISTANCE_M, nextMilestone, paceOf, waysToSee } from './scale.js';
+import { MOON_DISTANCE_M, interestPerSecond, nextMilestone, paceOf, waysToSee } from './scale.js';
 import { formatHeight, formatNumber, formatUSD, formatUSDCompact } from './format.js';
 
 const CARRIER_TONNES = 100_000; // a Nimitz-class aircraft carrier, roughly, fully loaded
@@ -152,6 +152,13 @@ export function createCompare(root) {
     out('day').textContent = `${formatUSDCompact(p.day.dollars)} · ${formatHeight(p.day.height)} taller`;
     out('year').textContent = `${formatUSDCompact(p.year.dollars)} · ${formatHeight(p.year.height)} taller`;
     out('everest').textContent = `${n((EVEREST_M / p.day.height) * 24, 0)} hours`;
+    const interestCard = pace.querySelector('.pace__interest');
+    interestCard.hidden = !paceBase.interestRate;
+    if (paceBase.interestRate) {
+      const perSecond = interestPerSecond(est, paceBase.interestRate.percent);
+      out('rate').textContent = `${paceBase.interestRate.percent.toFixed(2)}%`;
+      out('interest').textContent = `${formatUSD(perSecond)} a second · ${formatUSDCompact(perSecond * 86_400)} a day`;
+    }
     const m = nextMilestone(est, rate);
     const when = new Date(Date.now() + m.seconds * 1000);
     out('milestone').textContent = Number.isFinite(m.seconds)
@@ -162,9 +169,9 @@ export function createCompare(root) {
 
   select(current);
   return {
-    setData({ debt, recordDate, rate }) {
+    setData({ debt, recordDate, rate, interestRate = null }) {
       ways = waysToSee(debt);
-      paceBase = { debt, recordEnd: Date.parse(`${recordDate}T23:59:59-05:00`), rate };
+      paceBase = { debt, recordEnd: Date.parse(`${recordDate}T23:59:59-05:00`), rate, interestRate };
       root.querySelectorAll('[data-field="compare-total"]').forEach((el) => { el.textContent = formatUSDCompact(debt); });
       render();
       tickPace();
