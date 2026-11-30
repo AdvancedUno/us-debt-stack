@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About the Data · Stack It</title>
+  <meta name="description" content="Where Stack It's numbers come from: the U.S. Treasury and World Bank APIs, the bill-thickness math behind every height, and what each figure means.">
+  <meta name="theme-color" content="#fbf8ee">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="About the Data · Stack It">
+  <meta property="og:description" content="Every source, every formula and every definition behind the U.S. debt stacked in $100 bills.">
+  <meta property="og:image" content="https://advanceduno.github.io/us-debt-stack/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A stack of $100 bills rising from the ground into space, with the national debt figure.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="./img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fonts load without blocking the first paint; text shows in a fallback font for a moment -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap"></noscript>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/chapters.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/explore.css">
+  <link rel="stylesheet" href="./css/banknote.css">
+  <link rel="stylesheet" href="./css/page.css">
+</head>
+<body class="page">
+  <header class="page-header">
+    <a class="brand" href="./index.html">Stack&nbsp;It</a>
+    <nav class="page-nav" aria-label="Site">
+      <a href="./index.html">The climb</a>
+      <a href="./about.html" aria-current="page">About the data</a>
+      <a href="./behind-the-build.html">Behind the build</a>
+    </nav>
+  </header>
+
+  <main class="page-main">
+    <header class="prose">
+      <p class="eyebrow">About the data</p>
+      <h1 class="page-title">Where every number comes from</h1>
+      <p class="page-lede">Stack It turns the U.S. national debt into a stack of $100 bills you can climb. Every figure on the site comes from a public source, shows its date, and is explained here.</p>
+    </header>
+
+    <section class="sheet prose" aria-labelledby="sources">
+      <h2 id="sources">The sources</h2>
+      <p>The page asks these sources for fresh data each time it loads. None needs a key or a login.</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr><th scope="col">Data</th><th scope="col">Publisher</th><th scope="col">Updated</th><th scope="col">Used for</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/">Debt to the Penny</a></td>
+              <td>U.S. Treasury</td>
+              <td>Each business day, since April 1993</td>
+              <td>Today's stack, the live estimate, the growth rate, who holds the debt</td>
+            </tr>
+            <tr>
+              <td><a href="https://fiscaldata.treasury.gov/datasets/historical-debt-outstanding/">Historical Debt Outstanding</a></td>
+              <td>U.S. Treasury</td>
+              <td>Yearly, since 1790</td>
+              <td>Time travel, the time-lapse, the history chart, yearly additions, ghost stacks</td>
+            </tr>
+            <tr>
+              <td><a href="https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/">Average Interest Rates on Treasury Securities</a></td>
+              <td>U.S. Treasury</td>
+              <td>Monthly, since 2001</td>
+              <td>Interest per second, the interest rate chart</td>
+            </tr>
+            <tr>
+              <td><a href="https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/">Monthly Treasury Statement</a></td>
+              <td>U.S. Treasury</td>
+              <td>Monthly</td>
+              <td>Receipts and spending by fiscal year</td>
+            </tr>
+            <tr>
+              <td><a href="https://data.worldbank.org/indicator/SP.POP.TOTL?locations=US">Population</a> and <a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=US">GDP</a></td>
+              <td>World Bank</td>
+              <td>Yearly</td>
+              <td>Your share per person, debt as a share of GDP</td>
+            </tr>
+            <tr>
+              <td><a href="https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO">General government debt by country</a></td>
+              <td>IMF World Economic Outlook</td>
+              <td>Twice a year</td>
+              <td>Other countries, same scale</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>When a source doesn't answer</h3>
+      <p>The site keeps a saved copy of every figure (<code>data/snapshot.json</code>). It shows that copy within about a second of loading, then swaps in each live figure as it arrives. If a live request fails, the saved figure stays and the page says which figures are saved and from what date.</p>
+      <p>Two sources work a little differently:</p>
+      <ul>
+        <li><strong>World Bank.</strong> Its API doesn't always send the header that lets a browser read it from another site. Population and GDP change once a year, so when that happens the saved copy is just as current; the footer of the climb says when it's in use.</li>
+        <li><strong>IMF.</strong> Its API can't be called from a browser at all, so the country figures are saved by a script and labeled with the date they were saved.</li>
+      </ul>
+    </section>
+
+    <section class="sheet prose" aria-labelledby="math">
+      <h2 id="math">The scale math</h2>
+      <p>A U.S. bill is 0.0043 inches thick (0.10922&nbsp;mm), according to the Bureau of Engraving and Printing. One number turns dollars into height:</p>
+      <p class="formula">height in meters = (dollars ÷ 100) × 0.00010922</p>
+      <p>So every $1 trillion in $100 bills is a stack about 1,092&nbsp;km (679 miles) tall. The same formula drives every height on the site:</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th scope="col">Landmark</th><th scope="col" class="num">Height</th><th scope="col" class="num">Dollars to reach it</th></tr></thead>
+          <tbody>
+            <tr><td>A person</td><td class="num">1.75 m</td><td class="num">$1.6 million</td></tr>
+            <tr><td>Gateway Arch</td><td class="num">192 m</td><td class="num">$176 million</td></tr>
+            <tr><td>Burj Khalifa</td><td class="num">828 m</td><td class="num">$758 million</td></tr>
+            <tr><td>Mount Everest</td><td class="num">8,849 m</td><td class="num">$8.1 billion</td></tr>
+            <tr><td>Airliner cruising altitude</td><td class="num">11 km</td><td class="num">$10 billion</td></tr>
+            <tr><td>Edge of space (Kármán line)</td><td class="num">100 km</td><td class="num">$92 billion</td></tr>
+            <tr><td>International Space Station</td><td class="num">~400 km</td><td class="num">$366 billion</td></tr>
+            <tr><td>GPS satellites</td><td class="num">~20,200 km</td><td class="num">$18.5 trillion</td></tr>
+            <tr><td>Geostationary orbit</td><td class="num">35,786 km</td><td class="num">$32.8 trillion</td></tr>
+            <tr><td>The Moon (average distance)</td><td class="num">384,400 km</td><td class="num">$352 trillion</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Other measurements use the bill's size and weight: 6.14 × 2.61 inches (15.6 × 6.63&nbsp;cm) and about one gram.</p>
+
+      <h3>Why the scroll isn't a straight ruler</h3>
+      <p>A person (1.75&nbsp;m) and geostationary orbit (35,786&nbsp;km) can't share one straight ruler on a screen. So the climb zooms out as you go up, by the same amount for every factor of ten, so the zoom speed never jumps. Three rules keep it honest:</p>
+      <ul>
+        <li>The altimeter always shows the true height and the dollars at that height.</li>
+        <li>Above the top of the stack, the scroll switches to a straight scale, so the empty space to the Moon takes real time to cross.</li>
+        <li>The finale shows the whole trip on one straight, true-to-scale ruler.</li>
+      </ul>
+      <p>The stack's width isn't to scale (a real one would be 15.6&nbsp;cm wide), and the drawings aren't either; their heights are.</p>
+    </section>
+
+    <section class="sheet prose" aria-labelledby="terms">
+      <h2 id="terms">What the numbers mean</h2>
+      <dl class="dl-grid">
+        <dt>Total public debt outstanding</dt>
+        <dd>Everything the federal government owes on Treasury securities. This is the figure the stack is built from.</dd>
+        <dt>Debt held by the public</dt>
+        <dd>The part owned by people, companies, state and local governments, the Federal Reserve and foreign investors and governments.</dd>
+        <dt>Intragovernmental holdings</dt>
+        <dd>The part one part of the federal government owes another, mostly trust funds such as Social Security's. Hover the stack to see the split.</dd>
+        <dt>Estimated debt right now</dt>
+        <dd>The latest official figure plus the average daily change over the past year, carried forward to this second. An estimate: the real figure moves in steps, once a business day.</dd>
+        <dt>Interest per second</dt>
+        <dd>The average interest rate on all interest-bearing Treasury debt, applied to the total and spread over a year. An estimate that includes interest credited to government trust funds.</dd>
+        <dt>Your share per person</dt>
+        <dd>Total public debt outstanding divided by the U.S. population. It isn't a bill anyone receives; it's a way to make the total a human-sized number.</dd>
+        <dt>Share of GDP</dt>
+        <dd>The debt divided by the size of the economy that year (World Bank GDP, from 1960).</dd>
+        <dt>Nominal dollars</dt>
+        <dd>Historical figures are in the dollars of their own year, not adjusted for inflation. The log-scale and share-of-GDP views help compare across eras.</dd>
+        <dt>Fiscal year</dt>
+        <dd>The federal budget year. Since 1977 it runs October 1 to September 30. The yearly history gives one figure per year, dated as the Treasury records it.</dd>
+        <dt>Other countries</dt>
+        <dd>IMF figures for general government debt, which counts all levels of government (federal, state and local), so the U.S. figure there differs from the Treasury figure.</dd>
+      </dl>
+    </section>
+
+    <section class="sheet prose" aria-labelledby="neutral">
+      <h2 id="neutral">What this site doesn't do</h2>
+      <p>Stack It shows how big the number is and how it changed. It doesn't say whether that's good or bad, and it doesn't blame or credit anyone. Historical markers name events, not people or parties. The projections (the next whole trillion, interest per second) are illustrations at the recent pace, not forecasts.</p>
+      <p>No login, no email, no cookies, no tracking. The page doesn't store anything about you; the only thing it writes is the view you choose, into the link in your address bar, so you can share it.</p>
+    </section>
+
+    <p class="page-footer"><a href="./index.html">Back to the climb</a> · <a href="./behind-the-build.html">Behind the build</a></p>
+  </main>
+</body>
+</html>

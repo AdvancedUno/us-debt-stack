@@ -77,6 +77,7 @@ export function createClimb({ stage, track, chapters }) {
       root.style.setProperty('--sky', sky.color);
       root.style.setProperty('--sky-top', sky.top);
       root.style.setProperty('--sky-bottom', sky.bottom);
+      root.style.setProperty('--cloud', sky.cloud);
       root.dataset.sky = sky.dark ? 'dark' : 'light';
       lastSky = sky.color;
     }
@@ -188,8 +189,8 @@ export function createClimb({ stage, track, chapters }) {
     scrollTopFor(h) {
       return climbTop + progressAt(h, chapters) * P;
     },
-    /** Scroll so the camera sits at altitude h. 'instant' ignores CSS smooth scrolling. */
-    scrollToAltitude(h, { behavior = 'instant' } = {}) {
+    /** Scroll so the camera sits at altitude h ('auto' is instant: the page has no CSS smooth scrolling). */
+    scrollToAltitude(h, { behavior = 'auto' } = {}) {
       window.scrollTo({ top: climbTop + progressAt(h, chapters) * P, behavior });
     },
     subscribe(fn) {

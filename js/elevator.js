@@ -23,7 +23,7 @@ export function createElevator({ climb, narrator, reducedMotion, getStack, onFin
     const from = window.scrollY;
     const distance = Math.abs(target - from);
     if (reducedMotion() || distance < 2) {
-      window.scrollTo({ top: target, behavior: 'instant' });
+      window.scrollTo({ top: target, behavior: 'auto' });
       return Promise.resolve();
     }
     const duration = Math.min(4200, Math.max(700, (distance / (window.innerHeight * SCREENS_PER_SECOND)) * 1000));
@@ -39,7 +39,7 @@ export function createElevator({ climb, narrator, reducedMotion, getStack, onFin
         if (start === null) start = now - elapsedBeforePause;
         elapsedBeforePause = now - start;
         const t = Math.min(1, elapsedBeforePause / duration);
-        window.scrollTo({ top: from + (target - from) * ease(t), behavior: 'instant' });
+        window.scrollTo({ top: from + (target - from) * ease(t), behavior: 'auto' });
         if (t < 1) requestAnimationFrame(step);
         else resolve();
       };
@@ -71,7 +71,7 @@ export function createElevator({ climb, narrator, reducedMotion, getStack, onFin
     if (!signal.aborted) {
       narrator.say('End of the line', 'That’s the whole climb. Below: the same trip on one true-to-scale ruler.');
       await wait(DWELL_MS, signal);
-      document.getElementById('finale')?.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
+      document.getElementById('finale')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
   }
 

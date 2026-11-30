@@ -3,7 +3,7 @@
 // own timeout; any that fails falls back to data/snapshot.json on its own.
 // No DOM code here, so scripts/refresh-snapshot.mjs can reuse it in Node.
 
-const TREASURY = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od';
+const TREASURY = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service';
 const WORLD_BANK = 'https://api.worldbank.org/v2/country/USA/indicator';
 
 export const SOURCE_LINKS = Object.freeze({
@@ -21,13 +21,13 @@ export function requestUrls(today = new Date()) {
   const yearAgo = new Date(today);
   yearAgo.setUTCDate(yearAgo.getUTCDate() - 365);
   return {
-    debt: treasuryUrl('debt_to_penny', { sort: '-record_date', 'page[size]': 1 }),
-    yearAgo: treasuryUrl('debt_to_penny', {
+    debt: treasuryUrl('v2/accounting/od/debt_to_penny', { sort: '-record_date', 'page[size]': 1 }),
+    yearAgo: treasuryUrl('v2/accounting/od/debt_to_penny', {
       filter: `record_date:gte:${isoDate(yearAgo)}`,
       sort: 'record_date',
       'page[size]': 1,
     }),
-    history: treasuryUrl('debt_outstanding', {
+    history: treasuryUrl('v2/accounting/od/debt_outstanding', {
       fields: 'record_date,record_fiscal_year,debt_outstanding_amt',
       sort: 'record_date',
       'page[size]': 10000,
@@ -37,11 +37,19 @@ export function requestUrls(today = new Date()) {
     // year, so the saved copy covers those times; see ANNUAL_KEYS.
     population: `${WORLD_BANK}/SP.POP.TOTL?format=json&mrv=1`,
     gdp: `${WORLD_BANK}/NY.GDP.MKTP.CD?format=json&date=1960:2100&per_page=200`,
-    // Average interest rate on all interest-bearing debt, monthly
-    rate: treasuryUrl('avg_interest_rates', {
+    // Average interest rate on all interest-bearing debt, every month since 2001
+    rates: treasuryUrl('v2/accounting/od/avg_interest_rates', {
       filter: 'security_desc:eq:Total Interest-bearing Debt',
-      sort: '-record_date',
-      'page[size]': 1,
+      fields: 'record_date,avg_interest_rate_amt',
+      sort: 'record_date',
+      'page[size]': 1000,
+    }),
+    // Monthly Treasury Statement: the September release has full fiscal-year totals
+    budget: treasuryUrl('v1/accounting/mts/mts_table_1', {
+      filter: 'classification_desc:eq:Year-to-Date,record_calendar_month:eq:09',
+      fields: 'record_date,record_fiscal_year,sequence_number_cd,current_month_gross_rcpt_amt,current_month_gross_outly_amt,current_month_dfct_sur_amt',
+      sort: 'record_date',
+      'page[size]': 1000,
     }),
   };
 }
@@ -101,11 +109,36 @@ export function parseWorldBank(json) {
   return series;
 }
 
-/** { date, percent } from Average Interest Rates on U.S. Treasury Securities. */
-export function parseRate(json) {
-  const row = json?.data?.[0];
-  if (!row) throw new Error('Average Interest Rates: no rows');
-  return { date: row.record_date, percent: toNumber(row.avg_interest_rate_amt, 'avg_interest_rate_amt') };
+/** [{ date, percent }], oldest first, from Average Interest Rates on U.S. Treasury Securities. */
+export function parseRates(json) {
+  const rows = json?.data;
+  if (!rows?.length) throw new Error('Average Interest Rates: no rows');
+  return rows
+    .map((r) => ({ date: r.record_date, percent: toNumber(r.avg_interest_rate_amt, 'avg_interest_rate_amt') }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Fiscal-year receipts, outlays and deficit from the Monthly Treasury Statement.
+ * Each September release has two Year-to-Date rows: the year just ended (sequence 2.x)
+ * and the year before, as revised (1.x). Later releases win, so each year keeps its
+ * latest revision. Returns [{ year, receipts, outlays, deficit }], oldest first.
+ */
+export function parseBudget(json) {
+  const rows = json?.data;
+  if (!rows?.length) throw new Error('Monthly Treasury Statement: no rows');
+  const byYear = new Map();
+  for (const r of [...rows].sort((a, b) => a.record_date.localeCompare(b.record_date))) {
+    const fy = Number(r.record_fiscal_year);
+    const year = String(r.sequence_number_cd).startsWith('1.') ? fy - 1 : fy;
+    byYear.set(year, {
+      year,
+      receipts: toNumber(r.current_month_gross_rcpt_amt, 'receipts'),
+      outlays: toNumber(r.current_month_gross_outly_amt, 'outlays'),
+      deficit: toNumber(r.current_month_dfct_sur_amt, 'deficit'),
+    });
+  }
+  return [...byYear.values()].sort((a, b) => a.year - b.year);
 }
 
 const PARSERS = {
@@ -114,11 +147,12 @@ const PARSERS = {
   history: parseHistory,
   population: (json) => parseWorldBank(json).at(-1),
   gdp: parseWorldBank,
-  rate: parseRate,
+  rates: parseRates,
+  budget: parseBudget,
 };
 export const DATA_KEYS = Object.freeze(Object.keys(PARSERS));
 // Nice to have: the page still works (without the interest figures) if these are missing.
-export const OPTIONAL_KEYS = Object.freeze(['rate']);
+export const OPTIONAL_KEYS = Object.freeze(['rates', 'budget']);
 // Published once a year: a saved copy is as good as live, so failures here are quiet.
 export const ANNUAL_KEYS = Object.freeze(['population', 'gdp']);
 

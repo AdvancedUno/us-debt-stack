@@ -10,11 +10,21 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Stack It: Climb the U.S. National Debt">
   <meta property="og:description" content="Today's national debt as a stack of $100 bills you can climb, from the ground to past geostationary orbit.">
+  <meta property="og:url" content="https://advanceduno.github.io/us-debt-stack/">
+  <meta property="og:image" content="https://advanceduno.github.io/us-debt-stack/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A stack of $100 bills rising from the ground into space, with the national debt figure.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://advanceduno.github.io/us-debt-stack/">
 
   <link rel="icon" href="./img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap">
+  <!-- Fonts load without blocking the first paint; text shows in a fallback font for a moment -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap"></noscript>
   <link rel="preconnect" href="https://api.fiscaldata.treasury.gov" crossorigin>
   <link rel="preconnect" href="https://api.worldbank.org" crossorigin>
 
@@ -25,6 +35,35 @@
   <link rel="stylesheet" href="./css/art.css">
   <link rel="stylesheet" href="./css/explore.css">
   <link rel="stylesheet" href="./css/banknote.css">
+  <!-- Fetch every module and the saved data in parallel, instead of one import at a time -->
+  <link rel="modulepreload" href="./js/api.js">
+  <link rel="modulepreload" href="./js/scale.js">
+  <link rel="modulepreload" href="./js/format.js">
+  <link rel="modulepreload" href="./js/art.js">
+  <link rel="modulepreload" href="./js/sky.js">
+  <link rel="modulepreload" href="./js/climb.js">
+  <link rel="modulepreload" href="./js/altimeter.js">
+  <link rel="modulepreload" href="./js/scenery.js">
+  <link rel="modulepreload" href="./js/landmarks.js">
+  <link rel="modulepreload" href="./js/breakdown.js">
+  <link rel="modulepreload" href="./js/events.js">
+  <link rel="modulepreload" href="./js/chart.js">
+  <link rel="modulepreload" href="./js/amount.js">
+  <link rel="modulepreload" href="./js/controls.js">
+  <link rel="modulepreload" href="./js/ticker.js">
+  <link rel="modulepreload" href="./js/nav.js">
+  <link rel="modulepreload" href="./js/narrator.js">
+  <link rel="modulepreload" href="./js/elevator.js">
+  <link rel="modulepreload" href="./js/guess.js">
+  <link rel="modulepreload" href="./js/timelapse.js">
+  <link rel="modulepreload" href="./js/compare.js">
+  <link rel="modulepreload" href="./js/countries.js">
+  <link rel="modulepreload" href="./js/share.js">
+  <link rel="modulepreload" href="./js/titles.js">
+  <link rel="modulepreload" href="./js/sound.js">
+  <link rel="modulepreload" href="./js/yearly.js">
+  <link rel="modulepreload" href="./js/orbit3d.js">
+  <link rel="preload" href="./data/snapshot.json" as="fetch" crossorigin="anonymous">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -51,6 +90,7 @@
         <svg class="sound__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound__waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
         <span class="sound__label">Sound off</span>
       </button>
+      <a class="topbar__link" href="./about.html">About the data</a>
     </div>
     <div class="topbar__ticker">
       <span class="topbar__label">Estimated debt right now</span>
@@ -70,6 +110,7 @@
   <div class="stage">
     <div class="scenery scenery--back" aria-hidden="true"></div>
     <div class="ground" aria-hidden="true"></div>
+    <div class="dawn-shade" aria-hidden="true"></div>
     <div class="art-layer"></div>
     <div class="ghost" aria-hidden="true" hidden><span class="ghost__label"></span></div>
     <div class="stack" tabindex="0" role="button" aria-label="The stack of bills. Press to see who holds the debt.">
@@ -202,6 +243,19 @@
           <div class="ruler__ticks"></div>
         </div>
         <p class="small">Stack width is not to scale: a real stack would be 15.6&nbsp;cm wide. Drawings are not to scale; their heights are.</p>
+        <div class="orbit3d">
+          <h3 class="orbit3d__title">Turn it around: the same trip in 3D</h3>
+          <div class="orbit3d__view" tabindex="0" role="img" aria-label="A true-scale 3D model: Earth, the rings of the Space Station, GPS and geostationary orbits, the stack of bills reaching just past the geostationary ring, and the Moon far away. Drag or use the arrow keys to turn, scroll or press plus and minus to zoom.">
+            <div class="orbit3d__labels" aria-hidden="true"></div>
+            <p class="orbit3d__status">Loading the 3D view&hellip;</p>
+          </div>
+          <div class="orbit3d__views" role="group" aria-label="Camera views">
+            <button type="button" class="chip" data-view3d="near" aria-pressed="true">Earth and the stack</button>
+            <button type="button" class="chip" data-view3d="trip" aria-pressed="false">The whole trip</button>
+            <button type="button" class="chip" data-view3d="moon" aria-pressed="false">The Moon</button>
+          </div>
+          <p class="small">Sizes and distances are to scale, except the stack's width: it's drawn 1,000&nbsp;km wide so you can see it.</p>
+        </div>
         <p class="finale__more"><a href="#history">Keep going: 237 years of history, other ways to see it, and other countries &darr;</a></p>
       </div>
     </section>
@@ -227,6 +281,42 @@
           <summary>Show as a table</summary>
           <table>
             <thead><tr><th scope="col">Year</th><th scope="col">Debt</th><th scope="col">Stack height</th><th scope="col">Share of GDP</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+
+    <section class="appendix" id="yearly" aria-labelledby="yearly-title">
+      <div class="sheet">
+        <p class="eyebrow">More to explore</p>
+        <h2 id="yearly-title">Year by year</h2>
+        <p class="sheet__lede">Where the stack's growth comes from: how much each year added, the money coming in and going out, and what the debt costs to carry.</p>
+        <div class="yearly__controls">
+          <fieldset class="segmented segmented--inline">
+            <legend class="visually-hidden">View</legend>
+            <label><input type="radio" name="yearly-view" value="added" checked><span>Added each year</span></label>
+            <label><input type="radio" name="yearly-view" value="budget"><span>Money in and out</span></label>
+            <label><input type="radio" name="yearly-view" value="rate"><span>Interest rate</span></label>
+          </fieldset>
+          <fieldset class="segmented segmented--inline yearly__units">
+            <legend class="visually-hidden">Units</legend>
+            <label><input type="radio" name="yearly-units" value="dollars" checked><span>Dollars</span></label>
+            <label><input type="radio" name="yearly-units" value="gdp"><span>Share of GDP</span></label>
+          </fieldset>
+        </div>
+        <p class="yearly__caption"></p>
+        <div class="yearly__legend" hidden></div>
+        <div class="chart yearly__chart" tabindex="0" role="group" aria-label="Year-by-year chart. Left and right arrows move between years.">
+          <svg class="yearly__svg" aria-hidden="true" focusable="false"></svg>
+          <div class="chart__tip yearly__tip" hidden></div>
+        </div>
+        <p class="visually-hidden yearly__live" aria-live="polite"></p>
+        <p class="small">Sources: <a href="https://fiscaldata.treasury.gov/datasets/historical-debt-outstanding/">Historical Debt Outstanding</a>, the <a href="https://fiscaldata.treasury.gov/datasets/monthly-treasury-statement/">Monthly Treasury Statement</a> (from fiscal 2014) and <a href="https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/">Average Interest Rates</a> (from 2001), all U.S. Treasury. Nominal dollars.</p>
+        <details class="table-view yearly__table">
+          <summary>Show as a table</summary>
+          <table>
+            <thead><tr><th scope="col">Year</th><th scope="col">Change</th><th scope="col">As stack height</th><th scope="col">Debt at year end</th></tr></thead>
             <tbody></tbody>
           </table>
         </details>
@@ -283,6 +373,7 @@
         </details>
       </div>
       <footer class="sources">
+        <p class="sources__links"><a href="./about.html">About the data</a> · <a href="./behind-the-build.html">Behind the build</a></p>
         <p>Data: <a href="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/">Debt to the Penny</a> and
           <a href="https://fiscaldata.treasury.gov/datasets/historical-debt-outstanding/">Historical Debt Outstanding</a> (U.S. Treasury),
           <a href="https://data.worldbank.org/indicator/SP.POP.TOTL?locations=US">population</a> and

@@ -292,11 +292,11 @@
 }
 
 .spark__area { fill: rgb(133 187 101 / 0.3); }
-.spark__line { fill: none; stroke: var(--money-dark); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.spark__line { fill: none; stroke: var(--money-dark); stroke-width: 1.5; }
 .spark__event { fill: rgb(22 24 29 / 0.07); }
-.spark__head { stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.spark__dot { fill: var(--money-dark); stroke: var(--paper-solid); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.spark__born { stroke: #8a5a12; stroke-width: 1.5; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.spark__head { stroke: var(--ink); stroke-width: 1; }
+.spark__dot { fill: var(--money-dark); stroke: var(--paper-solid); stroke-width: 1.5; }
+.spark__born { stroke: #8a5a12; stroke-width: 1.5; stroke-dasharray: 3 2; }
 
 .born {
   display: flex;
@@ -527,6 +527,144 @@
 .chart__tip-value { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; }
 .chart__tip-event { font-weight: 600; color: #8a5a12; }
 .chart__tip-hint { font-size: var(--step--2); color: var(--ink-soft); }
+
+/* --- The climb in 3D (finale) -------------------------------------------------------------- */
+.orbit3d {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.orbit3d__title {
+  font-size: var(--step-1);
+}
+
+.orbit3d__view {
+  position: relative;
+  height: clamp(280px, 42vw, 420px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 30% 40%, #14163a, #05050f 75%);
+  box-shadow: inset 0 0 0 1px rgb(47 82 34 / 0.35);
+  cursor: grab;
+}
+
+.orbit3d__view:active {
+  cursor: grabbing;
+}
+
+.orbit3d__view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.orbit3d__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.orbit3d__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: -0.7em 0 0 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f4f1e6;
+  background: rgb(10 12 30 / 0.6);
+  visibility: hidden;
+}
+
+.orbit3d__label--top {
+  color: #1d3a14;
+  background: #fbf8ee;
+}
+
+.orbit3d__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  text-align: center;
+  color: #d8d6e8;
+  font-size: var(--step--1);
+}
+
+.orbit3d__status[hidden] {
+  display: none;
+}
+
+.orbit3d__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.orbit3d__views .chip[aria-pressed="true"] {
+  background: var(--money-dark);
+  border-color: var(--money-dark);
+  color: #fff;
+}
+
+/* --- Year by year ------------------------------------------------------------------------ */
+.yearly__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.yearly__units[hidden] {
+  display: none;
+}
+
+.yearly__caption {
+  max-width: 44rem;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.yearly__legend {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.yearly__legend[hidden] {
+  display: none;
+}
+
+.yearly__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yearly__swatch {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.yearly__bar { fill: var(--money); }
+.yearly__bar--down { fill: #c9a227; }
+.yearly__bar.is-focus { fill: var(--money-dark); }
+.yearly__bar--down.is-focus { fill: #8a6d12; }
+.yearly__zero { stroke: rgb(22 24 29 / 0.45) !important; }
+
+.yearly__line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.yearly__line--out { stroke: #2f7a3c; color: #2f7a3c; } /* green / gold: passes the colorblind-safety check */
+.yearly__line--in { stroke: #d6a52c; color: #d6a52c; }
+.yearly__end-label { font-size: 12px; font-weight: 700; fill: var(--ink); stroke: none; } /* text in ink, not series color */
+.yearly__gap { fill: rgb(214 165 44 / 0.16); }
+.yearly__gap-label { font-size: 11px; font-weight: 600; fill: var(--ink-soft); }
 
 /* --- Ways to see it ------------------------------------------------------------------- */
 .compare__tabs {
@@ -771,6 +909,10 @@
   .topbar__elevator {
     padding: 4px 10px;
     white-space: nowrap;
+  }
+
+  .topbar__link {
+    display: none; /* the About link is in the footer on phones */
   }
 
   /* Phones: the sound button is icon-only */

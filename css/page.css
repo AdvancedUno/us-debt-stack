@@ -1,0 +1,252 @@
+/* Stack It: the document pages (About the data, Behind the build).
+   Same paper, ink and type as the climb, laid out for reading. */
+
+.page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -10%, #cfe3f0 0%, transparent 60%),
+    linear-gradient(#eef3ef, #e9e3d2);
+}
+
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  height: var(--topbar-h);
+  background: rgb(252 250 244 / 0.92);
+  border-bottom: 1px solid var(--paper-border);
+}
+
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.page-nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.page-nav a:hover,
+.page-nav a[aria-current="page"] {
+  color: var(--money-dark);
+  border-bottom-color: currentColor;
+}
+
+.page-main {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: var(--space-6) clamp(1rem, 4vw, 2rem) var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.page-main .sheet {
+  gap: var(--space-2);
+}
+
+.page-title {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+}
+
+.page-lede {
+  font-size: var(--step-1);
+  color: var(--ink-soft);
+  max-width: 40rem;
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-2);
+  line-height: 1.65;
+}
+
+.prose h2 {
+  margin-top: var(--space-2);
+  font-size: var(--step-2);
+}
+
+.prose h3 {
+  font-size: var(--step-1);
+}
+
+.prose ul,
+.prose ol {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 6px;
+}
+
+.prose code {
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(47 82 34 / 0.08);
+  overflow-wrap: anywhere;
+}
+
+.formula {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--money-dark);
+  background: rgb(133 187 101 / 0.12);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--paper-border);
+}
+
+.data-table th {
+  font-size: var(--step--2);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.data-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.dl-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: var(--space-1) var(--space-3);
+}
+
+.dl-grid dt {
+  font-weight: 600;
+}
+
+.dl-grid dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Behind the build: spaces the author fills in */
+.todo {
+  padding: var(--space-2) var(--space-3);
+  border: 2px dashed rgb(138 90 18 / 0.55);
+  border-radius: 10px;
+  background: rgb(220 170 58 / 0.08);
+  color: #6d4a12;
+}
+
+.todo::before {
+  content: "To write: ";
+  font-weight: 700;
+}
+
+.sketches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-2);
+}
+
+.sketch {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sketch__frame {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgb(47 82 34 / 0.35);
+  border-radius: 8px;
+  background: repeating-linear-gradient(45deg, rgb(47 82 34 / 0.04) 0 8px, transparent 8px 16px);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-align: center;
+  padding: var(--space-2);
+}
+
+.sketch figcaption {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+/* Build log (commits, fetched live from GitHub) */
+.buildlog {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+  border-left: 2px solid rgb(47 82 34 / 0.3);
+}
+
+.buildlog li {
+  position: relative;
+  padding: 0 0 var(--space-2) var(--space-3);
+}
+
+.buildlog li::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fbf8ee;
+  box-shadow: 0 0 0 2px var(--money-dark);
+}
+
+.buildlog time {
+  display: block;
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.page-footer {
+  text-align: center;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .page-header {
+    padding: 0 var(--space-2);
+  }
+
+  .dl-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dl-grid dd {
+    margin-bottom: var(--space-1);
+  }
+}

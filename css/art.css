@@ -13,7 +13,6 @@ svg .bill {
   stroke-width: 1.25;
   stroke-linejoin: round;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
 }
 
 svg .s { fill: var(--art-fill); }
@@ -24,9 +23,9 @@ svg .grid rect { fill: url(#grid); stroke: none; }
 svg .snow { fill: #fbfbf6; stroke-width: 1; }
 svg .moon { fill: #ece7d8; stroke: #8d887b; }
 svg .hd { fill: url(#hatch-dark); stroke: none; }
-svg .crater { fill: rgb(120 114 100 / 0.12); stroke: rgb(70 66 58 / 0.6); stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg .crater { fill: rgb(120 114 100 / 0.12); stroke: rgb(70 66 58 / 0.6); stroke-width: 1; }
 .hatch-line--dark { stroke: rgb(60 58 66 / 0.5); }
-svg .cloud { fill: rgb(255 255 255 / 0.93); stroke: rgb(60 72 92 / 0.32); stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg .cloud { fill: var(--cloud, #fdfbf6); stroke: rgb(60 72 92 / 0.32); stroke-width: 1; }
 svg .skyline { fill: var(--skyline); }
 .hatch-line { stroke: var(--hatch); stroke-width: 0.8; fill: none; }
 
@@ -49,12 +48,7 @@ svg .bill__word { font: 600 7px var(--font-ui); letter-spacing: 0.22em; fill: #2
 }
 
 /* Engraved in: strokes draw themselves the first time a drawing comes into view,
-   then the fills and hatching fade in. (Strokes scale normally here so the
-   normalized dash lengths stay correct.) */
-.art svg *,
-.intro__bill svg * {
-  vector-effect: none !important;
-}
+   then the fills and hatching fade in. */
 
 .draw {
   stroke-dasharray: 1 1;
@@ -168,13 +162,10 @@ svg .bill__word { font: 600 7px var(--font-ui); letter-spacing: 0.22em; fill: #2
 }
 
 svg .hill { fill: var(--land); }
-svg .hill__ridge { fill: none; stroke: rgb(40 52 34 / 0.35); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+svg .hill__ridge { fill: none; stroke: rgb(40 52 34 / 0.35); stroke-width: 1.2; }
 .land--far svg .hill__ridge { stroke: rgb(70 90 80 / 0.25); }
 
-/* Low clouds pick up the color of the light around them */
-svg .cloud {
-  fill: color-mix(in srgb, white 82%, var(--sky-bottom, #fff));
-}
+/* Low clouds pick up the color of the light around them (--cloud is set by climb.js) */
 
 /* --- The sun ----------------------------------------------------------------------------
    In the air: a wide, warm glow. In space (--space -> 1): a small white disc with a hard
@@ -206,6 +197,47 @@ svg .cloud {
   height: calc(64px - var(--space, 0) * 34px);
   background: radial-gradient(circle, #fffdf6 0%, #fff6dc 55%, rgb(255 240 200 / 0) 72%);
   box-shadow: 0 0 calc(10px + var(--space, 0) * 30px) calc(2px + var(--space, 0) * 6px) rgb(255 255 255 / calc(0.3 + var(--space, 0) * 0.5));
+}
+
+/* --- Sunrise on arrival -------------------------------------------------------------------
+   The page opens before dawn: a dark sky with an orange horizon, the sun below its
+   resting place and the land in shadow. All three ease into morning together. */
+.dawn,
+.dawn-shade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dawn {
+  inset: 0;
+  background: linear-gradient(#121a42 0%, #283066 34%, #9a5d7c 66%, #f0a464 86%, #f6c58a 100%);
+}
+
+.stage > .dawn-shade {
+  right: 0;
+  bottom: 0;
+  background: rgb(14 18 44 / 0.55);
+}
+
+.is-dawn .dawn {
+  animation: dawn-fade 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both;
+}
+
+.is-dawn .stage > .dawn-shade {
+  animation: dawn-fade 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both;
+}
+
+.is-dawn .sun {
+  animation: sunrise 3.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes dawn-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes sunrise {
+  from { transform: translateY(34vh); }
 }
 
 /* --- Stars, the Milky Way and Earth ----------------------------------------------------- */
@@ -266,6 +298,21 @@ svg .cloud {
 
 .earth::after {
   background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 9px);
+}
+
+/* City lights, only on the night side: three dot grids of different sizes overlap
+   into a scattered pattern */
+.earth__lights {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgb(255 214 140 / 0.95) 0 0.8px, transparent 1.4px) 0 0 / 11px 7px,
+    radial-gradient(circle, rgb(255 200 120 / 0.8) 0 0.7px, transparent 1.3px) 3px 4px / 13px 17px,
+    radial-gradient(circle, rgb(255 230 170 / 0.9) 0 1px, transparent 1.6px) 7px 2px / 19px 23px;
+  -webkit-mask-image: linear-gradient(115deg, transparent 60%, rgb(0 0 0 / 0.9) 80%, #000);
+  mask-image: linear-gradient(115deg, transparent 60%, rgb(0 0 0 / 0.9) 80%, #000);
+  opacity: 0.85;
 }
 
 @media (prefers-reduced-motion: reduce) {

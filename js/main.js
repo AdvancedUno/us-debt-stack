@@ -22,12 +22,14 @@ import { createCountries } from './countries.js';
 import { hashFor, isStateHash, parseHash } from './share.js';
 import { countUp, createChapterTitles } from './titles.js';
 import { createSound } from './sound.js';
+import { createYearly } from './yearly.js';
+import { createOrbit3D } from './orbit3d.js';
 
 const $ = (sel) => document.querySelector(sel);
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const reducedMotion = () => motionQuery.matches;
 
-const DATA_LABELS = { debt: 'today’s debt', yearAgo: 'last year’s debt', history: 'debt history', population: 'population', gdp: 'GDP', rate: 'interest rate' };
+const DATA_LABELS = { debt: 'today’s debt', yearAgo: 'last year’s debt', history: 'debt history', population: 'population', gdp: 'GDP', rates: 'interest rates', budget: 'receipts and spending' };
 
 function setField(name, text) {
   for (const el of document.querySelectorAll(`[data-field="${name}"]`)) el.textContent = text;
@@ -66,11 +68,12 @@ function renderFigures(data) {
   setField('moon-percent', formatPercent(stackTop / MOON_DISTANCE_M));
   // Interest, when the average-rate data is available
   const interestWrap = document.querySelector('[data-field-wrap="interest"]');
-  interestWrap.hidden = !data.rate;
-  if (data.rate) {
-    setField('interest-per-second', formatUSD(interestPerSecond(debt, data.rate.percent)));
-    setField('interest-rate', `${data.rate.percent.toFixed(2)}%`);
-    setField('interest-date', formatDate(data.rate.date));
+  const latestRate = data.rates?.at(-1);
+  interestWrap.hidden = !latestRate;
+  if (latestRate) {
+    setField('interest-per-second', formatUSD(interestPerSecond(debt, latestRate.percent)));
+    setField('interest-rate', `${latestRate.percent.toFixed(2)}%`);
+    setField('interest-date', formatDate(latestRate.date));
   }
   renderRuler(stackTop);
 }
@@ -104,6 +107,7 @@ function start(data) {
   // The headline counts up from $0 on arrival
   countUp($('[data-field="debt-total"]'), debt, formatUSD, { reducedMotion: reducedMotion() });
 
+
   const stage = $('.stage');
   // Chapter lengths are fixed from the first figure so the page never re-lays out under
   // the reader; a newer figure only moves the top of the stack (by a few km per day).
@@ -126,6 +130,7 @@ function start(data) {
     chapters,
     extras: [
       { id: 'history', title: 'History' },
+      { id: 'yearly', title: 'Year by year' },
       { id: 'compare', title: 'Ways to see it' },
       { id: 'countries', title: 'Countries' },
     ],
@@ -145,7 +150,7 @@ function start(data) {
   let timelapse = null;
   let hashTimer = 0;
   const historyChart = createHistoryChart($('#history'), {
-    onPick: (year) => controls.selectYear(year, { behavior: reducedMotion() ? 'instant' : 'smooth' }),
+    onPick: (year) => controls.selectYear(year, { behavior: reducedMotion() ? 'auto' : 'smooth' }),
   });
   const controls = createControls({
     root: $('.dock'),
@@ -184,8 +189,11 @@ function start(data) {
   controls.emit({ fly: false });
   historyChart.setData(controls.entries, data.gdp);
 
+  const orbit3d = createOrbit3D($('.orbit3d'), { stackTop, reducedMotion });
+  const yearly = createYearly($('#yearly'));
+  yearly.setData(data);
   const compare = createCompare($('#compare'));
-  compare.setData({ debt, recordDate: data.debt.date, rate, interestRate: data.rate });
+  compare.setData({ debt, recordDate: data.debt.date, rate, interestRate: data.rates?.at(-1) ?? null });
   createCountries($('#countries'));
 
   const ticker = createTicker({
@@ -239,7 +247,9 @@ function start(data) {
     breakdown.setDebt(next.debt);
     controls.setData(next);
     historyChart.setData(controls.entries, next.gdp);
-    compare.setData({ debt: next.debt.total, recordDate: next.debt.date, rate: nextRate, interestRate: next.rate });
+    yearly.setData(next);
+    orbit3d.setStackTop(dollarsToMeters(next.debt.total));
+    compare.setData({ debt: next.debt.total, recordDate: next.debt.date, rate: nextRate, interestRate: next.rates?.at(-1) ?? null });
     guess.setActual(dollarsToMeters(next.debt.total));
     ticker.setBase({ debt: next.debt.total, recordDate: next.debt.date, ratePerSecond: nextRate });
     window.stackIt.data = next;
@@ -257,7 +267,27 @@ function revealChapters() {
   document.querySelectorAll('.chapter').forEach((section) => observer.observe(section));
 }
 
+/** In-page links (#ground, #history, ...) scroll smoothly, unless reduced motion is on. */
+function smoothAnchors() {
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[href^="#"]');
+    if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const target = document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    history.pushState(null, '', link.getAttribute('href'));
+  });
+}
+
 async function init() {
+  // Sunrise, as soon as the page opens at the very start (not on a shared link or a
+  // reload partway up the climb)
+  if (!reducedMotion() && window.scrollY < 10 && !window.location.hash) {
+    document.documentElement.classList.add('is-dawn');
+    setTimeout(() => document.documentElement.classList.remove('is-dawn'), 4500);
+  }
+  smoothAnchors();
   const bill = $('.intro__bill');
   bill.innerHTML = BILL;
   prepareDrawIn(bill);

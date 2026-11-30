@@ -70,8 +70,9 @@
   box-sizing: border-box;
 }
 
+/* No CSS smooth scrolling: the climb scrolls the page itself every frame and needs
+   instant jumps. In-page links get smooth scrolling from main.js instead. */
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -137,10 +138,6 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {

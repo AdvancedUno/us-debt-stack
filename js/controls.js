@@ -120,7 +120,7 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
     return { mode: 'nation', year: entries[state.index].year };
   }
 
-  function emit({ behavior = 'instant', fly = true, animate = true } = {}) {
+  function emit({ behavior = 'auto', fly = true, animate = true } = {}) {
     nationPanel.hidden = state.mode !== 'nation';
     personPanel.hidden = state.mode !== 'person';
     amountPanel.hidden = state.mode !== 'amount';
@@ -175,7 +175,7 @@ export function createControls({ root, data, onChange, onState = () => {}, onPla
     onState(publicState(), { fly });
   }
 
-  const smooth = () => (reducedMotion() ? 'instant' : 'smooth');
+  const smooth = () => (reducedMotion() ? 'auto' : 'smooth');
 
   const self = {
     emit,

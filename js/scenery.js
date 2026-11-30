@@ -36,13 +36,15 @@ export function createScenery(stage) {
   const back = stage.querySelector('.scenery--back');
   const front = stage.querySelector('.scenery--front');
 
+  const dawn = el('dawn'); // pre-dawn sky, faded out by the sunrise on arrival
+  back.append(dawn);
   const milkyway = el('milkyway');
   const stars = el('stars');
   stars.style.boxShadow = starField(220, 7, 0);
   const bright = el('stars stars--bright');
   bright.style.boxShadow = starField(36, 91, 1);
   const sun = el('sun', '<div class="sun__glow"></div><div class="sun__core"></div>');
-  const earth = el('earth');
+  const earth = el('earth', '<div class="earth__lights"></div>'); // city lights on the night side
   back.append(milkyway, stars, bright, sun, earth);
 
   const clouds = CLOUDS.map(([h, x, scale, depth, layer, shape], i) => {

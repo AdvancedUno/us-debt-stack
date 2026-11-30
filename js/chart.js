@@ -38,9 +38,9 @@ export function createSparkline(svg, { onPick }) {
   let x = () => 0;
   const y = linear(4, 14, H - 3, 3); // log10 dollars: $10K .. $100T
   const base = svgEl('g', {}, svg);
-  const born = svgEl('line', { class: 'spark__born', y1: 0, y2: H, visibility: 'hidden' }, svg);
-  const head = svgEl('line', { class: 'spark__head', y1: 0, y2: H }, svg);
-  const dot = svgEl('circle', { class: 'spark__dot', r: 3 }, svg);
+  const born = svgEl('line', { class: 'spark__born', y1: 0, y2: H, visibility: 'hidden', 'vector-effect': 'non-scaling-stroke' }, svg);
+  const head = svgEl('line', { class: 'spark__head', y1: 0, y2: H, 'vector-effect': 'non-scaling-stroke' }, svg);
+  const dot = svgEl('circle', { class: 'spark__dot', r: 3, 'vector-effect': 'non-scaling-stroke' }, svg);
 
   function setData(entries) {
     points = toPoints(entries);
@@ -51,7 +51,7 @@ export function createSparkline(svg, { onPick }) {
     }
     const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.x).toFixed(1)} ${y(Math.log10(p.total)).toFixed(1)}`).join('');
     svgEl('path', { class: 'spark__area', d: `${d}L${x(points.at(-1).x)} ${H}L${x(points[0].x)} ${H}Z` }, base);
-    svgEl('path', { class: 'spark__line', d }, base);
+    svgEl('path', { class: 'spark__line', d, 'vector-effect': 'non-scaling-stroke' }, base);
   }
 
   function setIndex(i) {

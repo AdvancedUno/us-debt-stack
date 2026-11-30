@@ -4,6 +4,7 @@ import { dollarsToMeters, interestPerSecond, nextMilestone, paceOf, waysToSee } 
 import { hashFor, isStateHash, parseHash } from '../js/share.js';
 import { EVENTS } from '../js/events.js';
 import { parseAmount } from '../js/amount.js';
+import { niceStep, yearlyAdditions } from '../js/yearly.js';
 
 const close = (a, b, rel = 0.01) => assert.ok(Math.abs(a - b) <= Math.abs(b) * rel, `${a} vs ${b}`);
 const DEBT = 40_727_354_329_919.53;
@@ -75,6 +76,21 @@ test('amount share links', () => {
   assert.equal(hashFor({ mode: 'amount', amount: 2.5e9 }), '#amount-2500000000');
   assert.equal(parseHash('#amount-0'), null);
   assert.ok(isStateHash('#amount-1000'));
+});
+
+test('yearlyAdditions takes year-over-year changes, skipping gaps', () => {
+  const adds = yearlyAdditions([
+    { year: 1945, total: 258.7e9 }, { year: 1946, total: 269.4e9 }, { year: 1948, total: 252.3e9 }, { year: 1949, total: 252.8e9 },
+  ]);
+  assert.deepEqual(adds.map((a) => a.year), [1946, 1949]); // 1947 is missing, so no 1948 change
+  close(adds[0].added, 10.7e9);
+});
+
+test('niceStep picks round tick steps', () => {
+  assert.equal(niceStep(10), 2);
+  assert.equal(niceStep(7.4e12), 2e12);
+  assert.equal(niceStep(0.06), 0.02);
+  assert.equal(niceStep(1.2e12), 2.5e11);
 });
 
 test('events are in order and well-formed', () => {

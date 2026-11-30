@@ -66,6 +66,9 @@
 .ground {
   right: 0;
   height: 100vh;
+  /* Where the climb puts it at the start, so the page doesn't open on a wall of green
+     before the script has positioned it */
+  transform: translate3d(0, 62vh, 0);
   background: linear-gradient(#6f9157, #5a7a44 8px, #4a6338 30%, #33432a);
   will-change: transform;
 }

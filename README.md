@@ -21,8 +21,9 @@ npm test             # node --test: scale math, API parsing, fallback, formattin
 ## Refresh the fallback data
 
 ```
-npm run snapshot     # fetches all endpoints, rewrites data/snapshot.json only if every request succeeds
+npm run snapshot     # fetches all endpoints into data/snapshot.json; a failed one keeps its saved value
 npm run countries    # IMF World Economic Outlook figures -> data/countries.json
+npm run og           # re-render img/og-image.png (the link preview) with headless Chrome
 ```
 
 The IMF API sends no CORS header, so browsers can't call it; country figures are saved by
@@ -52,7 +53,13 @@ script and labeled with their date on the page. Everything else is fetched live.
 | `js/compare.js` | Other ways to see it (weight, length, area, counting) and the live growth pace. |
 | `js/countries.js` | Twelve countries as stacks on one scale (total, per person, share of GDP). |
 | `js/events.js` | Neutral historical markers for the time-lapse and chart. |
-| `js/share.js` | Shareable links: `#year-1945`, `#person-100`, `#person-1`. |
+| `js/share.js` | Shareable links: `#year-1945`, `#person-100`, `#person-1`, `#amount-…`. |
+| `js/yearly.js` | Year by year: added each year, receipts vs. spending, interest rate since 2001. |
+| `js/orbit3d.js` | The finale's true-scale 3D view (three.js, loaded only when it comes into view). |
+| `js/titles.js` | Chapter title cards and the count-up headline. |
+| `js/sound.js` | Optional ambient sound, generated with Web Audio. |
+| `js/buildlog.js` | Behind the build: the commit log, read live from GitHub. |
+| `about.html`, `behind-the-build.html` | The document pages (Behind the build is yours to write: see the comment at its top). |
 | `js/altimeter.js` | The fixed altimeter. |
 | `js/main.js` | Loads data, fills in text, wires the modules together. |
 

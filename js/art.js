@@ -137,11 +137,11 @@ export const LANDMARK_ART = {
 
 // Clouds: three shapes, reused at different sizes.
 const CLOUD_SHAPES = [
-  `<path class="cloud" d="M10 44 Q10 28 26 28 Q30 10 50 14 Q60 0 80 10 Q98 4 104 24 Q120 24 120 38 Q120 50 106 50 H22 Q10 50 10 44 Z"/>
+  `<path class="cloud" vector-effect="non-scaling-stroke" d="M10 44 Q10 28 26 28 Q30 10 50 14 Q60 0 80 10 Q98 4 104 24 Q120 24 120 38 Q120 50 106 50 H22 Q10 50 10 44 Z"/>
    <path class="h" d="M14 44 H116 Q114 50 106 50 H22 Q12 50 14 44 Z"/>`,
-  `<path class="cloud" d="M6 40 Q8 30 20 30 Q24 18 40 20 Q52 8 68 18 Q84 14 88 28 Q102 28 100 40 Q98 46 90 46 H14 Q4 46 6 40 Z"/>
+  `<path class="cloud" vector-effect="non-scaling-stroke" d="M6 40 Q8 30 20 30 Q24 18 40 20 Q52 8 68 18 Q84 14 88 28 Q102 28 100 40 Q98 46 90 46 H14 Q4 46 6 40 Z"/>
    <path class="h" d="M8 41 H98 Q96 46 90 46 H14 Q6 46 8 41 Z"/>`,
-  `<path class="cloud" d="M4 24 Q40 14 80 18 Q120 10 156 16 Q176 20 160 26 Q120 30 80 28 Q40 32 8 30 Q-2 28 4 24 Z"/>`,
+  `<path class="cloud" vector-effect="non-scaling-stroke" d="M4 24 Q40 14 80 18 Q120 10 156 16 Q176 20 160 26 Q120 30 80 28 Q40 32 8 30 Q-2 28 4 24 Z"/>`,
 ];
 export const cloudMarkup = (shape) => svg(shape === 2 ? 170 : 124, shape === 2 ? 34 : 54, CLOUD_SHAPES[shape]);
 
@@ -152,7 +152,7 @@ export const SKYLINE = svg(1200, 120, `
 // Rolling hills for the horizon: far (hazy) and near. Each has a filled shape and an
 // engraved ridge line along its top. They stretch to the full width.
 const hills = (fill, ridge) => `<svg viewBox="0 0 1600 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-  <path class="hill" d="${fill}"/><path class="hill__ridge" d="${ridge}"/></svg>`;
+  <path class="hill" d="${fill}"/><path class="hill__ridge" vector-effect="non-scaling-stroke" d="${ridge}"/></svg>`;
 const FAR_TOP = 'M0 140 C120 110 260 122 380 100 C520 76 640 118 800 96 C960 74 1080 112 1240 90 C1380 72 1500 104 1600 92';
 const MID_TOP = 'M0 170 C160 140 300 160 460 138 C620 116 760 168 940 150 C1120 132 1260 160 1420 140 C1500 130 1560 146 1600 150';
 export const HILLS_FAR = hills(`${FAR_TOP} V220 H0 Z`, FAR_TOP);

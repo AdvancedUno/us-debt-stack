@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchJSON, loadData, parseDebtRow, parseHistory, parseRate, parseWorldBank, requestUrls, streamData } from '../js/api.js';
+import { fetchJSON, loadData, parseDebtRow, parseBudget, parseHistory, parseRates, parseWorldBank, requestUrls, streamData } from '../js/api.js';
 import { formatHeight, formatUSDCompact } from '../js/format.js';
 
 const PENNY = {
@@ -48,7 +48,8 @@ test('year-ago query asks for the first record 365 days back', () => {
   assert.match(decodeURIComponent(urls.yearAgo), /filter=record_date:gte:2025-11-24/);
   assert.match(decodeURIComponent(urls.debt), /sort=-record_date&page\[size\]=1/);
   assert.match(urls.population, /SP\.POP\.TOTL\?format=json&mrv=1$/);
-  assert.match(decodeURIComponent(urls.rate), /avg_interest_rates\?filter=security_desc:eq:Total\+Interest-bearing\+Debt/);
+  assert.match(decodeURIComponent(urls.rates), /v2\/accounting\/od\/avg_interest_rates\?filter=security_desc:eq:Total\+Interest-bearing\+Debt/);
+  assert.match(decodeURIComponent(urls.budget), /v1\/accounting\/mts\/mts_table_1\?filter=classification_desc:eq:Year-to-Date,record_calendar_month:eq:09/);
 });
 
 test('fetchJSON aborts after the timeout', async () => {
@@ -95,6 +96,7 @@ function fakeFetch(delays = {}) {
     if (url.includes('worldbank')) return ['gdp', WB];
     if (url.includes('debt_outstanding')) return ['history', HISTORY];
     if (url.includes('avg_interest_rates')) return ['rate', { data: [{ record_date: '2026-10-31', avg_interest_rate_amt: '3.580' }] }];
+    if (url.includes('mts_table_1')) return ['budget', { data: [{ record_date: '2026-09-30', record_fiscal_year: '2026', sequence_number_cd: '2.13', current_month_gross_rcpt_amt: '5', current_month_gross_outly_amt: '7', current_month_dfct_sur_amt: '2' }] }];
     if (url.includes('gte')) return ['yearAgo', PENNY];
     return ['debt', PENNY];
   };
@@ -159,19 +161,36 @@ test('streamData: rejects when there is nothing to show', async () => {
   );
 });
 
-test('parseRate reads the average interest rate', () => {
-  assert.deepEqual(
-    parseRate({ data: [{ record_date: '2026-10-31', avg_interest_rate_amt: '3.580' }] }),
-    { date: '2026-10-31', percent: 3.58 },
-  );
-  assert.throws(() => parseRate({ data: [] }), /no rows/);
+test('parseRates reads the monthly average interest rate, oldest first', () => {
+  const rates = parseRates({ data: [
+    { record_date: '2026-10-31', avg_interest_rate_amt: '3.580' },
+    { record_date: '2001-01-31', avg_interest_rate_amt: '6.594' },
+  ] });
+  assert.deepEqual(rates.map((r) => r.percent), [6.594, 3.58]);
+  assert.throws(() => parseRates({ data: [] }), /no rows/);
+});
+
+test('parseBudget keeps one row per fiscal year, latest revision wins', () => {
+  const row = (date, fy, seq, rcpt, outly) => ({
+    record_date: date, record_fiscal_year: fy, sequence_number_cd: seq,
+    current_month_gross_rcpt_amt: rcpt, current_month_gross_outly_amt: outly, current_month_dfct_sur_amt: String(outly - rcpt),
+  });
+  const budget = parseBudget({ data: [
+    row('2025-09-30', '2025', '1.13', 4918, 6735), // FY2024, revised in the 2025 release
+    row('2024-09-30', '2024', '2.13', 4919, 6752), // FY2024 as first published
+    row('2025-09-30', '2025', '2.13', 5235, 7010), // FY2025
+  ] });
+  assert.deepEqual(budget.map((b) => b.year), [2024, 2025]);
+  assert.equal(budget[0].outlays, 6735); // the revision
+  assert.equal(budget[1].deficit, 7010 - 5235);
 });
 
 test('streamData: a missing optional piece (interest rate) does not block the page', async () => {
-  const updates = await collect({ rate: 'fail' });
+  const updates = await collect({ rate: 'fail', budget: 'fail' });
   const last = updates.at(-1);
-  assert.equal(last.rate, null);
-  assert.equal(last.origin.rate, 'missing');
+  assert.equal(last.rates, null);
+  assert.equal(last.origin.rates, 'missing');
+  assert.equal(last.budget, null);
   assert.equal(last.origin.debt, 'live');
 });
 

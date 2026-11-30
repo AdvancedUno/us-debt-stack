@@ -36,5 +36,11 @@ export function skyAt(altitude) {
       break;
     }
   }
-  return { top: rgb(zenith), bottom: rgb(horizon), color: rgb(mix(zenith, horizon, 0.6)), dark: altitude >= DARK_FROM };
+  return {
+    top: rgb(zenith),
+    bottom: rgb(horizon),
+    color: rgb(mix(zenith, horizon, 0.6)),
+    cloud: rgb(mix([255, 255, 255], horizon, 0.18)), // clouds pick up the light around them
+    dark: altitude >= DARK_FROM,
+  };
 }
