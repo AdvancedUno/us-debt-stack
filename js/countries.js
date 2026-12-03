@@ -71,10 +71,12 @@ export async function createCountries(root) {
       b.className = `countries__bar${c.iso === 'USA' ? ' is-us' : ''}`;
       b.style.setProperty('--h', `${(v / max) * 100}%`);
       b.style.setProperty('--i', i);
-      b.setAttribute('aria-label', `${c.name}: ${describe(c)}`);
-      b.innerHTML = '<span class="countries__value"></span><span class="countries__stack"></span><span class="countries__name"></span>';
+      // The visible name and value start the accessible name (so voice control can say
+      // "U.S."), and the full details follow as hidden text.
+      b.innerHTML = '<span class="countries__value"></span><span class="countries__stack"></span><span class="countries__name"></span><span class="visually-hidden countries__details"></span>';
       b.querySelector('.countries__value').textContent = m.label(v);
       b.querySelector('.countries__name').textContent = c.iso === 'GBR' ? 'UK' : c.iso === 'USA' ? 'U.S.' : c.name.replace('South ', 'S. ');
+      b.querySelector('.countries__details').textContent = `: ${c.name}, ${describe(c)}`;
       const show = () => showTip(b, c);
       b.addEventListener('pointerenter', show);
       b.addEventListener('focus', show);
