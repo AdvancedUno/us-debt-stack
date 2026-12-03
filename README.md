@@ -59,7 +59,8 @@ script and labeled with their date on the page. Everything else is fetched live.
 | `js/titles.js` | Chapter title cards and the count-up headline. |
 | `js/sound.js` | Optional ambient sound, generated with Web Audio. |
 | `js/buildlog.js` | Behind the build: the commit log, read live from GitHub. |
-| `about.html`, `behind-the-build.html` | The document pages (Behind the build is yours to write: see the comment at its top). |
+| `about.html` | About the data: sources, scale math, definitions. |
+| `_drafts/behind-the-build.html` | Behind the build, unpublished until it's written (Jekyll skips `_` folders). The comment at its top says how to publish it. |
 | `js/altimeter.js` | The fixed altimeter. |
 | `js/main.js` | Loads data, fills in text, wires the modules together. |
 
